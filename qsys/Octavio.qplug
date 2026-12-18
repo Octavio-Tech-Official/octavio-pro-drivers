@@ -1,0 +1,322 @@
+--[[
+Octavio Bridge / StreamG2 plugin for Q-SYS.
+
+Two-way control over the device's line-based text protocol on TCP port 23
+(PROTOCOL.md of the device service): one "<key> <value>" line per state
+change, the full state on connect, commands in the same form.
+Provided as is by Octavio. Not affiliated with or endorsed by QSC.
+]]
+
+PluginInfo = {
+  Name = "Octavio~Bridge and StreamG2",
+  Version = "1.0.0.0",
+  BuildVersion = "1.0.0.0",
+  Id = "5b0f3c8e-6d1a-4e57-9b8f-0c3a7d2e9f41",
+  Author = "Octavio",
+  Description = "Two-way IP control of Octavio Bridge and StreamG2",
+  Manufacturer = "Octavio",
+  Model = "Bridge, StreamG2",
+}
+
+SOURCES = { { "spdif", "Optical" }, { "aux1", "RCA 1" }, { "aux2", "RCA 2" }, { "usbc", "USB-C" } }
+SWITCHES = { { "night", "Night Mode" }, { "loudness", "Loudness" }, { "spatial", "Spatial Mode" }, { "room_eq", "Room Calibration" } }
+
+function GetColor(props)
+  return { 32, 32, 40 }
+end
+
+function GetPrettyName(props)
+  return "Octavio " .. props["Model"].Value .. " v" .. PluginInfo.Version
+end
+
+function GetPages(props)
+  return {}
+end
+
+function GetProperties()
+  return {
+    { Name = "Model", Type = "enum", Choices = { "Bridge", "StreamG2" }, Value = "Bridge" },
+    { Name = "Token", Type = "string", Value = "" },
+    { Name = "Debug Print", Type = "enum", Choices = { "None", "Tx/Rx" }, Value = "None" },
+  }
+end
+
+function RectifyProperties(props)
+  return props
+end
+
+function GetPins(props)
+  return {}
+end
+
+function GetComponents(props)
+  return {}
+end
+
+function GetWiring(props)
+  return {}
+end
+
+local function isBridge(props)
+  return props["Model"].Value == "Bridge"
+end
+
+function GetControls(props)
+  local c = {
+    { Name = "Status", ControlType = "Indicator", IndicatorType = "Status", PinStyle = "Output", UserPin = true },
+    { Name = "IPAddress", ControlType = "Text", PinStyle = "Both", UserPin = true },
+    { Name = "Power", ControlType = "Button", ButtonType = "Toggle", PinStyle = "Both", UserPin = true },
+    { Name = "PowerOn", ControlType = "Button", ButtonType = "Trigger", PinStyle = "Input", UserPin = true },
+    { Name = "PowerOff", ControlType = "Button", ButtonType = "Trigger", PinStyle = "Input", UserPin = true },
+    { Name = "Volume", ControlType = "Knob", ControlUnit = "Integer", Min = 0, Max = 100, PinStyle = "Both", UserPin = true },
+    { Name = "VolumeUp", ControlType = "Button", ButtonType = "Momentary", PinStyle = "Input", UserPin = true },
+    { Name = "VolumeDown", ControlType = "Button", ButtonType = "Momentary", PinStyle = "Input", UserPin = true },
+    { Name = "Mute", ControlType = "Button", ButtonType = "Toggle", PinStyle = "Both", UserPin = true },
+    { Name = "PlayPause", ControlType = "Button", ButtonType = "Trigger", PinStyle = "Input", UserPin = true },
+    { Name = "Next", ControlType = "Button", ButtonType = "Trigger", PinStyle = "Input", UserPin = true },
+    { Name = "Previous", ControlType = "Button", ButtonType = "Trigger", PinStyle = "Input", UserPin = true },
+    { Name = "Title", ControlType = "Indicator", IndicatorType = "Text", PinStyle = "Output", UserPin = true },
+    { Name = "Artist", ControlType = "Indicator", IndicatorType = "Text", PinStyle = "Output", UserPin = true },
+  }
+  if isBridge(props) then
+    table.insert(c, { Name = "Source", ControlType = "Text", PinStyle = "Both", UserPin = true })
+    table.insert(c, { Name = "Preset", ControlType = "Text", PinStyle = "Both", UserPin = true })
+    table.insert(c, { Name = "PresetSelect", ControlType = "Button", ButtonType = "Trigger", Count = 3, PinStyle = "Input", UserPin = true })
+    for _, s in ipairs(SWITCHES) do
+      table.insert(c, { Name = s[2]:gsub(" ", ""), ControlType = "Button", ButtonType = "Toggle", PinStyle = "Both", UserPin = true })
+    end
+  end
+  return c
+end
+
+function GetControlLayout(props)
+  local layout, graphics = {}, {}
+  local x, y, w, h = 120, 40, 140, 20
+  local row = 0
+  local function place(name, label, style, size)
+    table.insert(graphics, { Type = "Label", Text = label, Position = { 10, y + row * 26 }, Size = { 105, h }, HTextAlign = "Right" })
+    layout[name] = { Style = style, Position = { x, y + row * 26 }, Size = size or { w, h } }
+    row = row + 1
+  end
+  table.insert(graphics, { Type = "GroupBox", Text = "Octavio " .. props["Model"].Value, Position = { 0, 0 }, Size = { 280, 0 }, CornerRadius = 8 })
+  place("Status", "Status", "Text", { w, 34 })
+  row = row + 0.5
+  place("IPAddress", "IP Address", "Text")
+  place("Power", "Power", "Button", { 60, h })
+  layout["Power"].ButtonStyle = "Toggle"
+  place("PowerOn", "Power On", "Button", { 60, h })
+  layout["PowerOn"].ButtonStyle = "Trigger"
+  place("PowerOff", "Standby", "Button", { 60, h })
+  layout["PowerOff"].ButtonStyle = "Trigger"
+  place("Volume", "Volume", "Fader", { w, h })
+  place("VolumeUp", "Volume +", "Button", { 60, h })
+  layout["VolumeUp"].ButtonStyle = "Momentary"
+  place("VolumeDown", "Volume -", "Button", { 60, h })
+  layout["VolumeDown"].ButtonStyle = "Momentary"
+  place("Mute", "Mute", "Button", { 60, h })
+  layout["Mute"].ButtonStyle = "Toggle"
+  if isBridge(props) then
+    place("Source", "Input", "ComboBox")
+    place("Preset", "Preset", "ComboBox")
+    for i = 1, 3 do
+      place("PresetSelect " .. i, "Preset " .. i, "Button", { 60, h })
+      layout["PresetSelect " .. i].ButtonStyle = "Trigger"
+    end
+    for _, s in ipairs(SWITCHES) do
+      local name = s[2]:gsub(" ", "")
+      place(name, s[2], "Button", { 60, h })
+      layout[name].ButtonStyle = "Toggle"
+    end
+  end
+  place("PlayPause", "Play/Pause", "Button", { 60, h })
+  layout["PlayPause"].ButtonStyle = "Trigger"
+  place("Next", "Next", "Button", { 60, h })
+  layout["Next"].ButtonStyle = "Trigger"
+  place("Previous", "Previous", "Button", { 60, h })
+  layout["Previous"].ButtonStyle = "Trigger"
+  place("Title", "Title", "Text")
+  layout["Title"].IsReadOnly = true
+  place("Artist", "Artist", "Text")
+  layout["Artist"].IsReadOnly = true
+  graphics[1].Size = { 280, y + row * 26 + 10 }
+  return layout, graphics
+end
+
+if Controls then
+  StatusState = { OK = 0, COMPROMISED = 1, FAULT = 2, NOTPRESENT = 3, MISSING = 4, INITIALIZING = 5 }
+  PING_SECONDS = 15
+  RAMP_SECONDS = 0.25
+  Debug = Properties["Debug Print"].Value ~= "None"
+  Bridge = Properties["Model"].Value == "Bridge"
+  PresetNames = { "Preset 1", "Preset 2", "Preset 3" }
+  State = {}
+
+  Sock = TcpSocket.New()
+  Sock.ReadTimeout = PING_SECONDS * 3 -- a dead link stops answering the pings
+  Sock.WriteTimeout = 0
+  Sock.ReconnectTimeout = 5
+  PingTimer = Timer.New()
+  RampTimer = Timer.New()
+
+  function ReportStatus(state, msg)
+    Controls.Status.Value = StatusState[state]
+    Controls.Status.String = msg or ""
+  end
+
+  function Send(line)
+    if not Sock.IsConnected then return end
+    if Debug then print("Tx: " .. line) end
+    Sock:Write(line .. "\r")
+  end
+
+  function Connect()
+    local ip = Controls.IPAddress.String
+    if Sock.IsConnected then Sock:Disconnect() end
+    if ip == nil or ip == "" then
+      ReportStatus("MISSING", "Enter the IP address")
+      return
+    end
+    ReportStatus("INITIALIZING", "Connecting to " .. ip)
+    Sock:Connect(ip, 23)
+  end
+
+  local function sourceName(id)
+    for _, s in ipairs(SOURCES) do
+      if s[1] == id then return s[2] end
+    end
+    if id == "stream" then return "Streaming" end
+    return id
+  end
+
+  local function refreshPresetChoices()
+    if Bridge then Controls.Preset.Choices = PresetNames end
+  end
+
+  function Apply(key, value)
+    if value == "unknown" then return end
+    if key == "power" then
+      Controls.Power.Boolean = value == "on"
+    elseif key == "volume" then
+      Controls.Volume.Value = tonumber(value) or Controls.Volume.Value
+    elseif key == "mute" then
+      Controls.Mute.Boolean = value == "on"
+    elseif key == "media_title" then
+      Controls.Title.String = value
+    elseif key == "media_artist" then
+      Controls.Artist.String = value
+    elseif key == "health" then
+      if value == "fault" then ReportStatus("FAULT", "Internal link down") else ReportStatus("OK", "") end
+    elseif Bridge and key == "source" then
+      Controls.Source.String = sourceName(value)
+    elseif Bridge and key == "preset" then
+      local n = tonumber(value)
+      Controls.Preset.String = n and PresetNames[n] or "Custom"
+    elseif Bridge then
+      for _, s in ipairs(SWITCHES) do
+        if key == s[1] then Controls[(s[2]:gsub(" ", ""))].Boolean = value == "on" end
+      end
+    end
+  end
+
+  function HandleLine(line)
+    if Debug then print("Rx: " .. line) end
+    local key, value = line:match("^(%S+)%s+(.*)$")
+    if not key then return end -- "pong"
+    if key == "error" then
+      print("Octavio: " .. line)
+      if value:find("^unauthorized") then ReportStatus("FAULT", "Wrong or missing token") end
+      return
+    end
+    if key == "info" then
+      local n, name = value:match("^preset(%d) (.+)$")
+      if n and not name:find("_icon") then
+        PresetNames[tonumber(n)] = name
+        refreshPresetChoices()
+        if State.preset then Apply("preset", State.preset) end
+      end
+      return
+    end
+    State[key] = value
+    Apply(key, value)
+  end
+
+  Sock.EventHandler = function(sock, evt, err)
+    if evt == TcpSocket.Events.Connected then
+      ReportStatus("OK", "")
+      local token = Properties["Token"].Value
+      if token ~= "" then Send("auth " .. token) end
+      Send("info ?")
+      PingTimer:Start(PING_SECONDS)
+    elseif evt == TcpSocket.Events.Data then
+      local line = sock:ReadLine(TcpSocket.EOL.CrLf)
+      while line ~= nil do
+        if line ~= "" then HandleLine(line) end
+        line = sock:ReadLine(TcpSocket.EOL.CrLf)
+      end
+    elseif evt == TcpSocket.Events.Reconnect then
+      ReportStatus("INITIALIZING", "Reconnecting")
+    else -- Closed, Error, Timeout
+      PingTimer:Stop()
+      RampTimer:Stop()
+      ReportStatus("MISSING", "Disconnected" .. (err and (": " .. err) or ""))
+      if evt == TcpSocket.Events.Timeout then
+        Timer.CallAfter(Connect, 5) -- no automatic reconnect after a timeout
+      end
+    end
+  end
+
+  PingTimer.EventHandler = function() Send("ping") end
+
+  -- Controls → commands. Writing a control from the script raises no event,
+  -- so device feedback never echoes back as a command.
+  Controls.IPAddress.EventHandler = Connect
+  Controls.Power.EventHandler = function(ctl) Send(ctl.Boolean and "power on" or "power standby") end
+  Controls.PowerOn.EventHandler = function() Send("power on") end
+  Controls.PowerOff.EventHandler = function() Send("power standby") end
+  Controls.Volume.EventHandler = function(ctl) Send("volume " .. math.floor(ctl.Value + 0.5)) end
+  Controls.Mute.EventHandler = function(ctl) Send(ctl.Boolean and "mute on" or "mute off") end
+  Controls.PlayPause.EventHandler = function() Send("playback toggle") end
+  Controls.Next.EventHandler = function() Send("playback next") end
+  Controls.Previous.EventHandler = function() Send("playback previous") end
+
+  local function rampHandler(direction)
+    return function(ctl)
+      if ctl.Value == 1 then
+        Send("volume " .. direction)
+        RampTimer.EventHandler = function() Send("volume " .. direction) end
+        RampTimer:Start(RAMP_SECONDS)
+      else
+        RampTimer:Stop()
+      end
+    end
+  end
+  Controls.VolumeUp.EventHandler = rampHandler("up")
+  Controls.VolumeDown.EventHandler = rampHandler("down")
+
+  if Bridge then
+    local names = {}
+    for _, s in ipairs(SOURCES) do table.insert(names, s[2]) end
+    Controls.Source.Choices = names
+    refreshPresetChoices()
+    Controls.Source.EventHandler = function(ctl)
+      for _, s in ipairs(SOURCES) do
+        if s[2] == ctl.String then Send("source " .. s[1]) end
+      end
+    end
+    Controls.Preset.EventHandler = function(ctl)
+      for i, name in ipairs(PresetNames) do
+        if name == ctl.String then Send("preset " .. i) end
+      end
+    end
+    for i = 1, 3 do
+      Controls["PresetSelect " .. i].EventHandler = function() Send("preset " .. i) end
+    end
+    for _, s in ipairs(SWITCHES) do
+      Controls[(s[2]:gsub(" ", ""))].EventHandler = function(ctl)
+        Send(s[1] .. (ctl.Boolean and " on" or " off"))
+      end
+    end
+  end
+
+  Connect()
+end

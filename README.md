@@ -5,8 +5,7 @@ Octavio StreamG2 streamer. They use the device's line-based text protocol on
 TCP port 23 (`PROTOCOL.md`, shipped with the device service): the device
 pushes every state change, including changes made with the Octavio app.
 
-Provided as is. Not affiliated with or endorsed by Snap One or Savant
-Systems.
+Provided as is. Not affiliated with or endorsed by Snap One, Savant Systems or QSC.
 
 ## Control4 (`control4/`)
 
@@ -48,7 +47,27 @@ docker run --rm -v "$PWD/control4":/w -w /w alpine:3.20 sh -c \
 `savant/test_profile.py <profile.xml> <device-ip>` plays the profile's
 actions against a device and decodes the replies with its status messages.
 
+## Q-SYS (`qsys/`)
+
+`Octavio.qplug`, one plugin for both products (property **Model**). Copy it
+to `Documents\QSC\Q-Sys Designer\Plugins` or double-click it.
+
+- Controls with pins: power (toggle, on, standby), volume (fader, held
+  up/down), mute, play/pause, next, previous, now playing, status.
+- Bridge: input and preset combo boxes (preset names from the Octavio app),
+  three preset triggers, night mode, loudness, spatial mode, room
+  calibration.
+- Enter the device IP in the `IPAddress` control; optional token property.
+
+`qsys/test/harness.lua` loads the plugin under Lua 5.3 with a stand-in for
+the Q-SYS runtime, connected to a real device:
+
+```sh
+docker run --rm -v "$PWD/qsys":/w -w /w alpine:3.20 sh -c \
+  'apk add -q lua5.3 lua5.3-socket && lua5.3 test/harness.lua <device-ip>'
+```
+
 ## Status
 
 Validated against a real Bridge (commands and feedback, through the test
-tools above). Not yet tried on a Control4 controller or a Savant host.
+tools above). Not yet tried on a Control4 controller, a Savant host or a Q-SYS Core.
