@@ -1,0 +1,453 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="racepoint_component_profile.xsd" manufacturer="Octavio" model="Bridge" device_class="AV_processor" minimum_component_engine_version="0.0" rpm_xml_version="1.0">
+  <notes>Octavio Bridge: two-way IP control over TCP port 23 (line-based text protocol). The device pushes every state change, including changes made with the Octavio app. Profile provided as is by Octavio. Not affiliated with or endorsed by Savant Systems, Inc. Version 1.0: initial profile. Presets: SelectPreset1..3 or SelectPreset (1-3); names are set in the Octavio app.</notes>
+  <component_properties>
+    <always_repeat_input_selection>true</always_repeat_input_selection>
+  </component_properties>
+  <control_interfaces preferred="ip">
+    <ip port="23" protocol="tcp" response_time_length_ms="200" name_on_component="LAN">
+      <send_postfix type="hex">0D</send_postfix>
+      <receive_end_condition test_condition="data" type="hex">0D0A</receive_end_condition>
+    </ip>
+  </control_interfaces>
+  <media_interfaces>
+    <input name_on_component="OPTICAL">
+      <audio_media type="optical_digital"/>
+      <resource resource_type="AV_AUDIOSWITCH_FUNCTION"/>
+    </input>
+    <input name_on_component="RCA 1">
+      <audio_media type="rca_stereo"/>
+      <resource resource_type="AV_AUDIOSWITCH_FUNCTION"/>
+    </input>
+    <input name_on_component="RCA 2">
+      <audio_media type="rca_stereo"/>
+      <resource resource_type="AV_AUDIOSWITCH_FUNCTION"/>
+    </input>
+    <input name_on_component="USB-C">
+      <audio_media type="rca_stereo"/>
+      <resource resource_type="AV_AUDIOSWITCH_FUNCTION"/>
+    </input>
+    <output name_on_component="SPEAKERS">
+      <audio_media type="speakers_stereo"/>
+      <resource resource_type="AV_VOLUMECONTROL_FUNCTION"/>
+      <resource resource_type="AV_AMPLIFIER_FUNCTION"/>
+    </output>
+    <data name_on_component="LAN">
+      <combined_media>
+        <data_media type="ethernet"/>
+        <control port="23"/>
+      </combined_media>
+    </data>
+  </media_interfaces>
+  <state_variable_list>
+    <volume_state_variable name="Volume_current" state_center_binding="CurrentVolume" state_center_type="integer" owning_logical_component="Audio_processor" granularity="1" min_value="0" max_value="100">0</volume_state_variable>
+    <state_variable name="Mute_current" state_center_binding="CurrentMuteStatus" state_center_type="string" owning_logical_component="Audio_processor">OFF</state_variable>
+    <state_variable name="Power_current" state_center_binding="CurrentPowerStatus" state_center_type="string" owning_logical_component="Audio_processor">OFF</state_variable>
+    <state_variable name="Input_current" state_center_binding="CurrentInput" state_center_type="string" owning_logical_component="Audio_processor"/>
+    <state_variable name="Preset_current" state_center_binding="CurrentPreset" state_center_type="string" owning_logical_component="Audio_processor"/>
+    <state_variable name="CurrentNightMode_var" state_center_binding="CurrentNightMode" state_center_type="string" owning_logical_component="Audio_processor">OFF</state_variable>
+    <state_variable name="CurrentLoudness_var" state_center_binding="CurrentLoudness" state_center_type="string" owning_logical_component="Audio_processor">OFF</state_variable>
+    <state_variable name="CurrentSpatialMode_var" state_center_binding="CurrentSpatialMode" state_center_type="string" owning_logical_component="Audio_processor">OFF</state_variable>
+    <state_variable name="CurrentRoomCalibration_var" state_center_binding="CurrentRoomCalibration" state_center_type="string" owning_logical_component="Audio_processor">OFF</state_variable>
+  </state_variable_list>
+  <logical_component logical_component_name="Audio_processor">
+    <implementation>
+      <input name_on_component="OPTICAL">
+        <action_to_select name="SelectInput">
+          <arg name="InputName">spdif</arg>
+        </action_to_select>
+      </input>
+      <output name_on_component="SPEAKERS"/>
+    </implementation>
+    <implementation>
+      <input name_on_component="RCA 1">
+        <action_to_select name="SelectInput">
+          <arg name="InputName">aux1</arg>
+        </action_to_select>
+      </input>
+      <output name_on_component="SPEAKERS"/>
+    </implementation>
+    <implementation>
+      <input name_on_component="RCA 2">
+        <action_to_select name="SelectInput">
+          <arg name="InputName">aux2</arg>
+        </action_to_select>
+      </input>
+      <output name_on_component="SPEAKERS"/>
+    </implementation>
+    <implementation>
+      <input name_on_component="USB-C">
+        <action_to_select name="SelectInput">
+          <arg name="InputName">usbc</arg>
+        </action_to_select>
+      </input>
+      <output name_on_component="SPEAKERS"/>
+    </implementation>
+    <status_messages>
+      <status_message name="CurrentPowerStatus">
+        <constant type="character">power </constant>
+        <data type="character" terminator_type="end_of_data">
+          <data_map match_required="yes">
+            <map key="on">
+              <update state="CurrentPowerStatus" type="string">ON</update>
+            </map>
+            <map key="standby">
+              <update state="CurrentPowerStatus" type="string">OFF</update>
+            </map>
+          </data_map>
+        </data>
+      </status_message>
+      <status_message name="CurrentVolume">
+        <constant type="character">volume </constant>
+        <data type="character" terminator_type="end_of_data">
+          <update state="CurrentVolume" type="integer"/>
+        </data>
+      </status_message>
+      <status_message name="CurrentMuteStatus">
+        <constant type="character">mute </constant>
+        <data type="character" terminator_type="end_of_data">
+          <data_map match_required="yes">
+            <map key="on">
+              <update state="CurrentMuteStatus" type="string">ON</update>
+            </map>
+            <map key="off">
+              <update state="CurrentMuteStatus" type="string">OFF</update>
+            </map>
+          </data_map>
+        </data>
+      </status_message>
+      <status_message name="CurrentInput">
+        <constant type="character">source </constant>
+        <data type="character" terminator_type="end_of_data">
+          <update state="CurrentInput" type="string"/>
+        </data>
+      </status_message>
+      <status_message name="CurrentPreset">
+        <constant type="character">preset </constant>
+        <data type="character" terminator_type="end_of_data">
+          <update state="CurrentPreset" type="string"/>
+        </data>
+      </status_message>
+      <status_message name="CurrentNightMode">
+        <constant type="character">night </constant>
+        <data type="character" terminator_type="end_of_data">
+          <data_map match_required="yes">
+            <map key="on">
+              <update state="CurrentNightMode" type="string">ON</update>
+            </map>
+            <map key="off">
+              <update state="CurrentNightMode" type="string">OFF</update>
+            </map>
+          </data_map>
+        </data>
+      </status_message>
+      <status_message name="CurrentLoudness">
+        <constant type="character">loudness </constant>
+        <data type="character" terminator_type="end_of_data">
+          <data_map match_required="yes">
+            <map key="on">
+              <update state="CurrentLoudness" type="string">ON</update>
+            </map>
+            <map key="off">
+              <update state="CurrentLoudness" type="string">OFF</update>
+            </map>
+          </data_map>
+        </data>
+      </status_message>
+      <status_message name="CurrentSpatialMode">
+        <constant type="character">spatial </constant>
+        <data type="character" terminator_type="end_of_data">
+          <data_map match_required="yes">
+            <map key="on">
+              <update state="CurrentSpatialMode" type="string">ON</update>
+            </map>
+            <map key="off">
+              <update state="CurrentSpatialMode" type="string">OFF</update>
+            </map>
+          </data_map>
+        </data>
+      </status_message>
+      <status_message name="CurrentRoomCalibration">
+        <constant type="character">room_eq </constant>
+        <data type="character" terminator_type="end_of_data">
+          <data_map match_required="yes">
+            <map key="on">
+              <update state="CurrentRoomCalibration" type="string">ON</update>
+            </map>
+            <map key="off">
+              <update state="CurrentRoomCalibration" type="string">OFF</update>
+            </map>
+          </data_map>
+        </data>
+      </status_message>
+    </status_messages>
+    <universal_component_actions>
+      <action name="PowerOn">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">power on</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="PowerOff">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">power standby</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+    </universal_component_actions>
+    <resource_component_actions resource_type="AV_VOLUMECONTROL_FUNCTION">
+      <action name="SetVolume">
+        <action_argument name="VolumeValue" note="0-50"/>
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">volume </command_string>
+            <parameter_list>
+              <volume_parameter volume_state_variable="Volume_current" action_argument="VolumeValue" parameter_data_type="character"/>
+            </parameter_list>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="IncreaseVolume">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">volume up</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="DecreaseVolume">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">volume down</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="MuteOn">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">mute on</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="MuteOff">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">mute off</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+    </resource_component_actions>
+    <custom_component_actions>
+      <action name="MuteToggle">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">mute toggle</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="PowerToggle">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">power toggle</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="PlayPause">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">playback toggle</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="NextTrack">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">playback next</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="PreviousTrack">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">playback previous</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="Ping">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">ping</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+        <execute_on_schedule period_ms="60000"/>
+      </action>
+      <action name="RefreshState">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">state ?</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+        <execute_on_schedule period_ms="0"/>
+      </action>
+      <action name="SelectInput">
+        <action_argument name="InputName" note="spdif, aux1, aux2 or usbc"/>
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">source </command_string>
+            <parameter_list>
+              <parameter parameter_data_type="character" action_argument="InputName"/>
+            </parameter_list>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SelectPreset">
+        <action_argument name="Preset" note="1, 2 or 3"/>
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">preset </command_string>
+            <parameter_list>
+              <parameter parameter_data_type="character" action_argument="Preset"/>
+            </parameter_list>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SelectPreset1">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">preset 1</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SelectPreset2">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">preset 2</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SelectPreset3">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">preset 3</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="NightModeOn">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">night on</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="NightModeOff">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">night off</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="NightModeToggle">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">night toggle</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="LoudnessOn">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">loudness on</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="LoudnessOff">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">loudness off</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="LoudnessToggle">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">loudness toggle</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SpatialModeOn">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">spatial on</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SpatialModeOff">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">spatial off</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SpatialModeToggle">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">spatial toggle</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="RoomCalibrationOn">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">room_eq on</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="RoomCalibrationOff">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">room_eq off</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="RoomCalibrationToggle">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">room_eq toggle</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+    </custom_component_actions>
+  </logical_component>
+</component>

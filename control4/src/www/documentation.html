@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Octavio for Control4</title></head>
+<body>
+<h1>Octavio Bridge and StreamG2</h1>
+<p>Two-way IP control of the Octavio Bridge sound processor and the Octavio
+StreamG2 streamer, through the receiver proxy.</p>
+
+<h2>Setup</h2>
+<ol>
+<li>Give the product a DHCP reservation on the router.</li>
+<li>Add the driver, then enter the product's IP address in
+<b>Connections &gt; Network</b>. The driver connects on TCP port 23.</li>
+<li>Bridge: bind the audio inputs you use (Optical, RCA 1, RCA 2, USB-C) and
+the output to the room.</li>
+<li>If the installer enabled a token on the product, enter it in the
+<b>Token</b> property.</li>
+</ol>
+
+<h2>Features</h2>
+<ul>
+<li>Power on and standby, volume (discrete, up/down, held keys), mute.</li>
+<li>Bridge: input selection, and the three presets as surround modes
+"Preset 1" to "Preset 3". The names given in the Octavio app appear in the
+<b>Preset 1/2/3 Name</b> properties.</li>
+<li>Bridge programming commands: Select Preset, Set Night Mode, Set Loudness,
+Set Spatial Mode, Set Room Calibration (On, Off, Toggle).</li>
+<li>Variables: POWER, VOLUME, MUTE, SOURCE, PRESET, NIGHT, LOUDNESS, SPATIAL,
+ROOM_EQ, MEDIA_TITLE, MEDIA_ARTIST.</li>
+<li>Events: Connected, Disconnected, Preset Changed, Night Mode Changed.</li>
+</ul>
+<p>State changes made with the Octavio app, the remote or another system are
+reported immediately.</p>
+
+<h2>Support</h2>
+<p>Provided as is, free of charge, by Octavio. Not affiliated with or endorsed
+by Snap One.</p>
+</body></html>
