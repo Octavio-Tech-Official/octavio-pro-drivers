@@ -134,10 +134,13 @@ def driver_xml(p: dict) -> str:
         f"<version>{VERSION}</version><control>lua_gen</control><controlmethod>IP</controlmethod>"
         "<driver>DriverWorks</driver><auto_update>false</auto_update>"
         "<minimum_os_version>3.0.0</minimum_os_version><roomAutoBind></roomAutoBind>"
+        # SDDP: the device announces this Type, Composer matches it to the driver.
+        f"<search_types><type>octavio:receiver:{p['model']}</type></search_types>"
         f'<proxies qty="1"><proxy proxybindingid="5001" name="{p["name"]}">receiver</proxy></proxies>'
         f"<capabilities>{capabilities}</capabilities>"
         f"<connections>{''.join(connections)}</connections>"
         '<config><script file="driver.lua"/><documentation file="www/documentation.html"/>'
+        "<identify_text>The product is discovered automatically on the network (SDDP).</identify_text>"
         f"<properties>{''.join(properties)}</properties>"
         "<actions><action><name>Reconnect</name><command>RECONNECT</command></action></actions>"
         f"<commands>{''.join(commands)}</commands></config>"

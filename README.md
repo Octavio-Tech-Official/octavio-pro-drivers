@@ -19,8 +19,10 @@ Provided as is. Not affiliated with or endorsed by Snap One, Savant Systems or Q
 - Bridge programming: Select Preset, Set Night Mode, Set Loudness, Set
   Spatial Mode, Set Room Calibration; events Preset Changed, Night Mode
   Changed; variables for every state.
-- Install: Composer Pro → Driver → Add or Update Driver, then set the IP in
-  Connections → Network. Optional token in the driver properties.
+- Install: Composer Pro → Driver → Add or Update Driver. The product
+  announces itself with SDDP (device service 1.1 or later) and appears in the
+  Discovered tab; otherwise set the IP in Connections → Network. Optional
+  token in the driver properties.
 
 `control4/test/harness.lua` runs `driver.lua` under Lua 5.1 with a stand-in
 for the Control4 API, connected to a real device:
