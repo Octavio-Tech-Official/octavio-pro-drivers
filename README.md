@@ -5,7 +5,7 @@ Octavio StreamG2 streamer. They use the device's line-based text protocol on
 TCP port 23 (`PROTOCOL.md`, shipped with the device service): the device
 pushes every state change, including changes made with the Octavio app.
 
-Provided as is. Not affiliated with or endorsed by Snap One, Savant Systems or QSC.
+Provided as is. Not affiliated with or endorsed by Snap One, Savant Systems, QSC or RTI.
 
 ## Control4 (`control4/`)
 
@@ -79,8 +79,14 @@ docker run --rm -v "$PWD/qsys":/w -w /w alpine:3.20 sh -c \
 
 See the README in each folder.
 
+## RTI (`rti/`)
+
+`octavio.rtidriver` (one driver for both products), built with
+`python3 rti/build.py`, plus a Two-Way Strings sheet for integrators who
+prefer RTI's generic driver. See `rti/README.md`.
+
 ## Status
 
 Validated against a real Bridge (commands and feedback, through the test
 tools above). Not yet tried on a Control4 controller, a Savant host, a Q-SYS Core, a
-KNX gateway or a Loxone Miniserver.
+KNX gateway, a Loxone Miniserver or an RTI processor.

@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<configuration>
+  <category description="Connection to the product" name="Connection">
+    <setting default="192.168.1.50" description="IP address of the Octavio Bridge or StreamG2 (use a DHCP reservation)." name="IP Address" type="string" variable="IPAddress" />
+    <setting default="" description="Only if the installer enabled a token on the product." name="Token" type="string" variable="Token" />
+  </category>
+  <category description="Driver debug options" name="Debug Settings">
+    <setting description="Print commands and replies in the processor log" name="Enable Trace" type="boolean" variable="DebugTrace" />
+  </category>
+</configuration>

@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='utf-8'?>
+<functions>
+  <category name="Power">
+    <function export="SetPower" name="Power" repeatrate="0">
+      <parameter default="on" name="State" type="mcstring">
+        <choice name="On" value="on" />
+        <choice name="Standby" value="standby" />
+        <choice name="Toggle" value="toggle" />
+      </parameter>
+    </function>
+  </category>
+  <category name="Volume">
+    <function export="SetVolume" name="Set Volume" repeatrate="0">
+      <parameter default="30" max="100" min="0" name="Volume" type="integer" />
+    </function>
+    <function export="VolumeUp" name="Volume Up" repeatrate="250" />
+    <function export="VolumeDown" name="Volume Down" repeatrate="250" />
+    <function export="SetMute" name="Mute" repeatrate="0">
+      <parameter default="toggle" name="State" type="mcstring">
+        <choice name="On" value="on" />
+        <choice name="Off" value="off" />
+        <choice name="Toggle" value="toggle" />
+      </parameter>
+    </function>
+  </category>
+  <category name="Playback (streaming)">
+    <function export="Playback" name="Playback" repeatrate="0">
+      <parameter default="toggle" name="Action" type="mcstring">
+        <choice name="Play/Pause" value="toggle" />
+        <choice name="Play" value="play" />
+        <choice name="Pause" value="pause" />
+        <choice name="Next" value="next" />
+        <choice name="Previous" value="previous" />
+      </parameter>
+    </function>
+  </category>
+  <category name="Bridge">
+    <function export="SelectInput" name="Select Input" repeatrate="0">
+      <parameter default="spdif" name="Input" type="mcstring">
+        <choice name="Optical" value="spdif" />
+        <choice name="RCA 1" value="aux1" />
+        <choice name="RCA 2" value="aux2" />
+        <choice name="USB-C" value="usbc" />
+      </parameter>
+    </function>
+    <function export="SelectPreset" name="Select Preset" repeatrate="0">
+      <parameter default="1" name="Preset" type="mcinteger">
+        <choice name="Preset 1" value="1" />
+        <choice name="Preset 2" value="2" />
+        <choice name="Preset 3" value="3" />
+      </parameter>
+    </function>
+    <function export="SetNightMode" name="Night Mode" repeatrate="0">
+      <parameter default="toggle" name="State" type="mcstring">
+        <choice name="On" value="on" /><choice name="Off" value="off" /><choice name="Toggle" value="toggle" />
+      </parameter>
+    </function>
+    <function export="SetLoudness" name="Loudness" repeatrate="0">
+      <parameter default="toggle" name="State" type="mcstring">
+        <choice name="On" value="on" /><choice name="Off" value="off" /><choice name="Toggle" value="toggle" />
+      </parameter>
+    </function>
+    <function export="SetSpatial" name="Spatial Mode" repeatrate="0">
+      <parameter default="toggle" name="State" type="mcstring">
+        <choice name="On" value="on" /><choice name="Off" value="off" /><choice name="Toggle" value="toggle" />
+      </parameter>
+    </function>
+    <function export="SetRoomCalibration" name="Room Calibration" repeatrate="0">
+      <parameter default="toggle" name="State" type="mcstring">
+        <choice name="On" value="on" /><choice name="Off" value="off" /><choice name="Toggle" value="toggle" />
+      </parameter>
+    </function>
+  </category>
+</functions>

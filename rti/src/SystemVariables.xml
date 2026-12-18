@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='utf-8'?>
+<variables>
+  <category name="Status">
+    <variable format="B:Disconnected:Connected" name="Connected" sysvar="Connected" type="boolean" />
+    <variable format="B:Fault:OK" name="Health OK" sysvar="HealthOK" type="boolean" />
+    <variable format="B:Standby:On" name="Power" sysvar="Power" type="boolean" />
+    <variable max="100" min="0" name="Volume" sysvar="Volume" type="integer" />
+    <variable format="B:Off:Muted" name="Mute" sysvar="Mute" type="boolean" />
+  </category>
+  <category name="Now Playing">
+    <variable format="B:Stopped:Playing" name="Playing" sysvar="Playing" type="boolean" />
+    <variable name="Title" sysvar="Title" type="string" />
+    <variable name="Artist" sysvar="Artist" type="string" />
+    <variable name="Album" sysvar="Album" type="string" />
+  </category>
+  <category name="Bridge: Input">
+    <variable name="Input" sysvar="Input" type="string" />
+    <variable name="Input Optical" sysvar="Input_spdif" type="boolean" />
+    <variable name="Input RCA 1" sysvar="Input_aux1" type="boolean" />
+    <variable name="Input RCA 2" sysvar="Input_aux2" type="boolean" />
+    <variable name="Input USB-C" sysvar="Input_usbc" type="boolean" />
+    <variable name="Input Streaming" sysvar="Input_stream" type="boolean" />
+  </category>
+  <category name="Bridge: Presets">
+    <variable max="3" min="0" name="Preset" sysvar="Preset" type="integer" />
+    <variable name="Preset Name" sysvar="PresetName" type="string" />
+    <variable name="Preset 1 Active" sysvar="Preset1Active" type="boolean" />
+    <variable name="Preset 2 Active" sysvar="Preset2Active" type="boolean" />
+    <variable name="Preset 3 Active" sysvar="Preset3Active" type="boolean" />
+    <variable name="Preset 1 Name" sysvar="Preset1Name" type="string" />
+    <variable name="Preset 2 Name" sysvar="Preset2Name" type="string" />
+    <variable name="Preset 3 Name" sysvar="Preset3Name" type="string" />
+  </category>
+  <category name="Bridge: Sound">
+    <variable format="B:Off:On" name="Night Mode" sysvar="Night" type="boolean" />
+    <variable format="B:Off:On" name="Loudness" sysvar="Loudness" type="boolean" />
+    <variable format="B:Off:On" name="Spatial Mode" sysvar="Spatial" type="boolean" />
+    <variable format="B:Off:On" name="Room Calibration" sysvar="RoomCalibration" type="boolean" />
+  </category>
+</variables>
