@@ -1,4 +1,4 @@
-# Octavio drivers for professional control systems
+# Octavio drivers for control systems
 
 Free two-way IP drivers for the Octavio Bridge sound processor and the
 Octavio StreamG2 streamer. They use the device's line-based text protocol on
@@ -69,7 +69,18 @@ docker run --rm -v "$PWD/qsys":/w -w /w alpine:3.20 sh -c \
   'apk add -q lua5.3 lua5.3-socket && lua5.3 test/harness.lua <device-ip>'
 ```
 
+## KNX (`knx/`) and Loxone (`loxone/`)
+
+- **KNX**, through LogicMachine or Wiser for KNX: an event script for the
+  commands and a resident script for real-time status, with a ready group
+  address and DPT table. Notes for Thinknx and Gira HomeServer.
+- **Loxone**: Virtual Output and Virtual HTTP Input templates to import into
+  Loxone Config.
+
+See the README in each folder.
+
 ## Status
 
 Validated against a real Bridge (commands and feedback, through the test
-tools above). Not yet tried on a Control4 controller, a Savant host or a Q-SYS Core.
+tools above). Not yet tried on a Control4 controller, a Savant host, a Q-SYS Core, a
+KNX gateway or a Loxone Miniserver.
