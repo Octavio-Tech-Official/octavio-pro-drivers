@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VirtualInUdp Title="Octavio live" Comment="Octavio Bridge / StreamG2 - set udp_push on the product" Address="192.168.1.50" Port="7000">
+	<Info templateType="1" minVersion="15031213"/>
+	<VirtualInUdpCmd Title="Power" Comment="1 on, 0 standby" Address="" Check="octavio power \1" Signed="false" Analog="true" SourceValLow="111" DestValLow="1" SourceValHigh="115" DestValHigh="0" DefVal="0" MinVal="0" MaxVal="1"/>
+	<VirtualInUdpCmd Title="Volume" Comment="0-100" Address="" Check="octavio volume \v" Signed="false" Analog="true" SourceValLow="0" DestValLow="0" SourceValHigh="100" DestValHigh="100" DefVal="0" MinVal="0" MaxVal="100"/>
+	<VirtualInUdpCmd Title="Mute" Comment="1 muted" Address="" Check="octavio mute o\1" Signed="false" Analog="true" SourceValLow="102" DestValLow="0" SourceValHigh="110" DestValHigh="1" DefVal="0" MinVal="0" MaxVal="1"/>
+	<VirtualInUdpCmd Title="Preset" Comment="1-3, 0 modified settings (Bridge)" Address="" Check="octavio preset \v" Signed="false" Analog="true" SourceValLow="0" DestValLow="0" SourceValHigh="3" DestValHigh="3" DefVal="0" MinVal="0" MaxVal="3"/>
+	<VirtualInUdpCmd Title="Input code" Comment="4th letter of the input: 105 Optical, 49 RCA 1, 50 RCA 2, 99 USB-C, 101 streaming (Bridge)" Address="" Check="octavio source \s3\1" Signed="false" Analog="true" SourceValLow="0" DestValLow="0" SourceValHigh="255" DestValHigh="255" DefVal="0" MinVal="0" MaxVal="255"/>
+	<VirtualInUdpCmd Title="Night mode" Comment="Bridge" Address="" Check="octavio night o\1" Signed="false" Analog="true" SourceValLow="102" DestValLow="0" SourceValHigh="110" DestValHigh="1" DefVal="0" MinVal="0" MaxVal="1"/>
+	<VirtualInUdpCmd Title="Loudness" Comment="Bridge" Address="" Check="octavio loudness o\1" Signed="false" Analog="true" SourceValLow="102" DestValLow="0" SourceValHigh="110" DestValHigh="1" DefVal="0" MinVal="0" MaxVal="1"/>
+	<VirtualInUdpCmd Title="Spatial mode" Comment="Bridge" Address="" Check="octavio spatial o\1" Signed="false" Analog="true" SourceValLow="102" DestValLow="0" SourceValHigh="110" DestValHigh="1" DefVal="0" MinVal="0" MaxVal="1"/>
+	<VirtualInUdpCmd Title="Health" Comment="1 ok, 0 fault" Address="" Check="octavio health \1" Signed="false" Analog="true" SourceValLow="102" DestValLow="0" SourceValHigh="111" DestValHigh="1" DefVal="0" MinVal="0" MaxVal="1"/>
+</VirtualInUdp>

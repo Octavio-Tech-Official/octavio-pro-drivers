@@ -3,6 +3,7 @@
 
 - VO_Octavio.xml: Virtual Output (HTTP commands, port 8091)
 - VI_Octavio.xml: Virtual HTTP Input (polls /v1/state)
+- VIU_Octavio.xml: Virtual UDP Input (real time, needs udp_push on the product)
 
 Format taken from templates of the Loxone Library; Loxone publishes no schema.
 """
@@ -52,6 +53,21 @@ INPUTS = [
 ]
 
 
+# UDP datagrams are "octavio <key> <value>": the prefix anchors each check.
+UDP_INPUTS = [
+    ("Power", "octavio power \\1", 111, 1, 115, 0, 1, "1 on, 0 standby"),
+    ("Volume", "octavio volume \\v", 0, 0, 100, 100, 100, "0-100"),
+    ("Mute", "octavio mute o\\1", 102, 0, 110, 1, 1, "1 muted"),
+    ("Preset", "octavio preset \\v", 0, 0, 3, 3, 3, "1-3, 0 modified settings (Bridge)"),
+    ("Input code", "octavio source \\s3\\1", 0, 0, 255, 255, 255,
+     "4th letter of the input: 105 Optical, 49 RCA 1, 50 RCA 2, 99 USB-C, 101 streaming (Bridge)"),
+    ("Night mode", "octavio night o\\1", 102, 0, 110, 1, 1, "Bridge"),
+    ("Loudness", "octavio loudness o\\1", 102, 0, 110, 1, 1, "Bridge"),
+    ("Spatial mode", "octavio spatial o\\1", 102, 0, 110, 1, 1, "Bridge"),
+    ("Health", "octavio health \\1", 102, 0, 111, 1, 1, "1 ok, 0 fault"),
+]
+
+
 def a(value) -> str:
     return quoteattr(str(value))
 
@@ -88,10 +104,27 @@ def virtual_in() -> str:
     )
 
 
+def virtual_in_udp() -> str:
+    cmds = []
+    for title, check, sl, dl, sh, dh, mx, hint in UDP_INPUTS:
+        cmds.append(
+            f"\t<VirtualInUdpCmd Title={a(title)} Comment={a(hint)} Address=\"\" Check={a(check)} Signed=\"false\" "
+            f"Analog=\"true\" SourceValLow={a(sl)} DestValLow={a(dl)} SourceValHigh={a(sh)} DestValHigh={a(dh)} "
+            f"DefVal=\"0\" MinVal=\"0\" MaxVal={a(mx)}/>"
+        )
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<VirtualInUdp Title="Octavio live" Comment="Octavio Bridge / StreamG2 - set udp_push on the product" '
+        'Address="192.168.1.50" Port="7000">\n'
+        '\t<Info templateType="1" minVersion="15031213"/>\n' + "\n".join(cmds) + "\n</VirtualInUdp>\n"
+    )
+
+
 def main() -> None:
     (ROOT / "VO_Octavio.xml").write_text(virtual_out(), encoding="utf-8")
     (ROOT / "VI_Octavio.xml").write_text(virtual_in(), encoding="utf-8")
-    print("VO_Octavio.xml VI_Octavio.xml")
+    (ROOT / "VIU_Octavio.xml").write_text(virtual_in_udp(), encoding="utf-8")
+    print("VO_Octavio.xml VI_Octavio.xml VIU_Octavio.xml")
 
 
 if __name__ == "__main__":
