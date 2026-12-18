@@ -5,7 +5,8 @@ Octavio StreamG2 streamer. They use the device's line-based text protocol on
 TCP port 23 (`PROTOCOL.md`, shipped with the device service): the device
 pushes every state change, including changes made with the Octavio app.
 
-Provided as is. Not affiliated with or endorsed by Snap One, Savant Systems, QSC or RTI.
+Provided as is. Not affiliated with or endorsed by Snap One, Savant Systems, QSC, RTI or
+Crestron.
 
 ## Control4 (`control4/`)
 
@@ -78,6 +79,11 @@ docker run --rm -v "$PWD/qsys":/w -w /w alpine:3.20 sh -c \
   Loxone Config.
 
 See the README in each folder.
+
+## Crestron (`crestron/`)
+
+SIMPL+ module (source) for SIMPL Windows programs, 3-Series and 4-Series.
+Not yet compiled: see `crestron/README.md`.
 
 ## RTI (`rti/`)
 

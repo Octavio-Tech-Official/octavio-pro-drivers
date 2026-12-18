@@ -1,0 +1,314 @@
+/*
+Octavio Bridge / StreamG2 - two-way IP control (SIMPL+, 3-Series and 4-Series).
+
+The product speaks a line-based text protocol on TCP port 23: one
+"<key> <value>" line per state change (CR LF), the full state on connect,
+commands in the same form ending with CR. See PROTOCOL.md of the product.
+
+Provided as is by Octavio. Not affiliated with or endorsed by Crestron.
+*/
+
+#SYMBOL_NAME "Octavio Bridge-StreamG2 IP v1.0"
+#CATEGORY "28" // Receiver/Processor
+#DEFAULT_VOLATILE
+#ENABLE_STACK_CHECKING
+#ENABLE_TRACE
+
+#HELP_BEGIN
+Octavio Bridge / StreamG2 - two-way IP control over TCP port 23.
+
+Parameter IP_Address: product address (give it a DHCP reservation).
+The module connects at program start and reconnects by itself.
+Reconnect (pulse): closes and reopens the connection.
+
+Volume_Set and Volume_Fb use 0-65535 (Crestron analog scale);
+Volume_Percent_Fb gives 0-100. Volume_Up / Volume_Down repeat while held.
+
+Inputs, presets, night mode, loudness, spatial mode: Bridge only.
+Preset_Name$ and Preset_1..3_Name$ follow the names set in the Octavio app.
+All feedback follows changes made with the Octavio app or other systems.
+#HELP_END
+
+// Inputs -----------------------------------------------------------------------
+
+DIGITAL_INPUT Reconnect;
+DIGITAL_INPUT Power_On, Power_Standby, Power_Toggle;
+DIGITAL_INPUT Volume_Up, Volume_Down;
+DIGITAL_INPUT Mute_On, Mute_Off, Mute_Toggle;
+DIGITAL_INPUT Input_Optical, Input_RCA1, Input_RCA2, Input_USBC;
+DIGITAL_INPUT Preset_1, Preset_2, Preset_3;
+DIGITAL_INPUT Night_On, Night_Off, Loudness_On, Loudness_Off, Spatial_On, Spatial_Off;
+DIGITAL_INPUT Play_Pause, Next_Track, Previous_Track;
+ANALOG_INPUT Volume_Set;
+
+// Outputs ----------------------------------------------------------------------
+
+DIGITAL_OUTPUT Connected_Fb, Power_On_Fb, Mute_On_Fb, Playing_Fb;
+DIGITAL_OUTPUT Input_Optical_Fb, Input_RCA1_Fb, Input_RCA2_Fb, Input_USBC_Fb, Input_Streaming_Fb;
+DIGITAL_OUTPUT Preset_1_Fb, Preset_2_Fb, Preset_3_Fb;
+DIGITAL_OUTPUT Night_On_Fb, Loudness_On_Fb, Spatial_On_Fb;
+ANALOG_OUTPUT Volume_Fb, Volume_Percent_Fb, Preset_Fb;
+STRING_OUTPUT Input_Name$, Preset_Name$, Preset_1_Name$, Preset_2_Name$, Preset_3_Name$;
+STRING_OUTPUT Title$, Artist$, Status$;
+
+// Parameters -------------------------------------------------------------------
+
+STRING_PARAMETER IP_Address[64];
+
+#BEGIN_PARAMETER_PROPERTIES IP_Address
+   propValidUnits = unitString;
+   propDefaultValue = "192.168.1.50";
+   propShortDescription = "IP address of the Octavio product";
+#END_PARAMETER_PROPERTIES
+
+// Globals ----------------------------------------------------------------------
+
+TCP_CLIENT Client[4096];
+STRING PresetNames[3][64];
+INTEGER CurrentPreset;
+
+// Helpers ----------------------------------------------------------------------
+
+Function SendCommand(STRING cmd)
+{
+    if (Connected_Fb)
+    {
+        SocketSend(Client, cmd + "\x0D");
+    }
+}
+
+Function OpenConnection()
+{
+    SIGNED_INTEGER result;
+    result = SocketConnectClient(Client, IP_Address, 23, 1);
+    if (result < 0)
+    {
+        Status$ = "Connect error " + ItoA(Abs(result));
+    }
+    else
+    {
+        Status$ = "Connecting";
+    }
+}
+
+Function ShowPresetName()
+{
+    if (CurrentPreset >= 1 && CurrentPreset <= 3)
+    {
+        Preset_Name$ = PresetNames[CurrentPreset];
+    }
+    else
+    {
+        Preset_Name$ = "Custom";
+    }
+}
+
+Function SetInput(STRING value)
+{
+    Input_Optical_Fb = (value = "spdif");
+    Input_RCA1_Fb = (value = "aux1");
+    Input_RCA2_Fb = (value = "aux2");
+    Input_USBC_Fb = (value = "usbc");
+    Input_Streaming_Fb = (value = "stream");
+    if (value = "spdif") Input_Name$ = "Optical";
+    else if (value = "aux1") Input_Name$ = "RCA 1";
+    else if (value = "aux2") Input_Name$ = "RCA 2";
+    else if (value = "usbc") Input_Name$ = "USB-C";
+    else Input_Name$ = "Streaming";
+}
+
+Function HandleInfo(STRING value)
+{
+    INTEGER n;
+    // "preset1 Cinema" (ignore "preset1_icon movie")
+    if (Left(value, 6) = "preset" && Mid(value, 8, 1) = " ")
+    {
+        n = AtoI(Mid(value, 7, 1));
+        if (n >= 1 && n <= 3)
+        {
+            PresetNames[n] = Mid(value, 9, Len(value) - 8);
+            if (n = 1) Preset_1_Name$ = PresetNames[1];
+            if (n = 2) Preset_2_Name$ = PresetNames[2];
+            if (n = 3) Preset_3_Name$ = PresetNames[3];
+            ShowPresetName();
+        }
+    }
+}
+
+Function HandleLine(STRING rxLine)
+{
+    STRING key[32], value[512];
+    INTEGER pos, n;
+    LONG_INTEGER scaled;
+
+    pos = Find(" ", rxLine);
+    if (pos > 1)
+    {
+        key = Left(rxLine, pos - 1);
+        value = Mid(rxLine, pos + 1, Len(rxLine) - pos);
+
+        if (value = "unknown") key = "";
+        if (key = "power") Power_On_Fb = (value = "on");
+        else if (key = "volume")
+        {
+            n = AtoI(value);
+            Volume_Percent_Fb = n;
+            scaled = n;
+            scaled = (scaled * 65535) / 100;
+            Volume_Fb = scaled;
+        }
+        else if (key = "mute") Mute_On_Fb = (value = "on");
+        else if (key = "source") SetInput(value);
+        else if (key = "preset")
+        {
+            CurrentPreset = AtoI(value); // "custom" gives 0
+            Preset_Fb = CurrentPreset;
+            Preset_1_Fb = (CurrentPreset = 1);
+            Preset_2_Fb = (CurrentPreset = 2);
+            Preset_3_Fb = (CurrentPreset = 3);
+            ShowPresetName();
+        }
+        else if (key = "night") Night_On_Fb = (value = "on");
+        else if (key = "loudness") Loudness_On_Fb = (value = "on");
+        else if (key = "spatial") Spatial_On_Fb = (value = "on");
+        else if (key = "playback") Playing_Fb = (value = "playing");
+        else if (key = "media_title") Title$ = value;
+        else if (key = "media_artist") Artist$ = value;
+        else if (key = "info") HandleInfo(value);
+        else if (key = "error") Status$ = rxLine;
+    }
+}
+
+// Socket events ----------------------------------------------------------------
+
+SOCKETCONNECT Client
+{
+    Connected_Fb = 1;
+    Status$ = "Connected";
+    // The product sends its full state by itself; ask for the preset names.
+    SendCommand("info ?");
+}
+
+SOCKETDISCONNECT Client
+{
+    Connected_Fb = 0;
+    Status$ = "Disconnected";
+}
+
+SOCKETSTATUS Client
+{
+    SIGNED_INTEGER status;
+    status = SocketGetStatus();
+    if (status <> 2)
+    {
+        Connected_Fb = 0;
+    }
+}
+
+SOCKETRECEIVE Client
+{
+    STRING rxLine[600];
+    INTEGER last;
+    // One line per LF; drop the CR before it.
+    while (Find("\x0A", Client.SocketRxBuf))
+    {
+        rxLine = Remove("\x0A", Client.SocketRxBuf);
+        last = Len(rxLine);
+        while (last > 0 && (Byte(rxLine, last) = 0x0A || Byte(rxLine, last) = 0x0D))
+        {
+            rxLine = Left(rxLine, last - 1);
+            last = Len(rxLine);
+        }
+        if (last > 0) HandleLine(rxLine);
+    }
+}
+
+// Command events ---------------------------------------------------------------
+
+PUSH Reconnect
+{
+    SocketDisconnectClient(Client);
+    Delay(100);
+    OpenConnection();
+}
+
+PUSH Power_On { SendCommand("power on"); }
+PUSH Power_Standby { SendCommand("power standby"); }
+PUSH Power_Toggle { SendCommand("power toggle"); }
+
+PUSH Volume_Up
+{
+    while (Volume_Up)
+    {
+        SendCommand("volume up");
+        Delay(25); // 250 ms
+    }
+}
+
+PUSH Volume_Down
+{
+    while (Volume_Down)
+    {
+        SendCommand("volume down");
+        Delay(25);
+    }
+}
+
+CHANGE Volume_Set
+{
+    LONG_INTEGER level;
+    INTEGER percent;
+    level = Volume_Set;
+    level = (level * 100 + 32767) / 65535;
+    percent = level;
+    SendCommand("volume " + ItoA(percent));
+}
+
+PUSH Mute_On { SendCommand("mute on"); }
+PUSH Mute_Off { SendCommand("mute off"); }
+PUSH Mute_Toggle { SendCommand("mute toggle"); }
+
+PUSH Input_Optical { SendCommand("source spdif"); }
+PUSH Input_RCA1 { SendCommand("source aux1"); }
+PUSH Input_RCA2 { SendCommand("source aux2"); }
+PUSH Input_USBC { SendCommand("source usbc"); }
+
+PUSH Preset_1 { SendCommand("preset 1"); }
+PUSH Preset_2 { SendCommand("preset 2"); }
+PUSH Preset_3 { SendCommand("preset 3"); }
+
+PUSH Night_On { SendCommand("night on"); }
+PUSH Night_Off { SendCommand("night off"); }
+PUSH Loudness_On { SendCommand("loudness on"); }
+PUSH Loudness_Off { SendCommand("loudness off"); }
+PUSH Spatial_On { SendCommand("spatial on"); }
+PUSH Spatial_Off { SendCommand("spatial off"); }
+
+PUSH Play_Pause { SendCommand("playback toggle"); }
+PUSH Next_Track { SendCommand("playback next"); }
+PUSH Previous_Track { SendCommand("playback previous"); }
+
+// Main -------------------------------------------------------------------------
+
+Function Main()
+{
+    PresetNames[1] = "Preset 1";
+    PresetNames[2] = "Preset 2";
+    PresetNames[3] = "Preset 3";
+    WaitForInitializationComplete();
+    OpenConnection();
+    // Keep-alive, and a new attempt if the connection could not be opened.
+    while (1)
+    {
+        Delay(2000); // 20 s
+        if (Connected_Fb)
+        {
+            SendCommand("ping");
+        }
+        else
+        {
+            SocketDisconnectClient(Client);
+            OpenConnection();
+        }
+    }
+}
