@@ -29,4 +29,4 @@ any compile error.
 ## Crestron Home
 
 No Crestron Home driver yet. Without it, any Crestron program can use the
-product's protocol directly (TCP port 23, see `PROTOCOL.md`).
+product's protocol directly (TCP port 23, see [PROTOCOL.md](../PROTOCOL.md)).

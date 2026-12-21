@@ -2,7 +2,7 @@
 """Play a Savant profile's actions against a real device and decode the
 replies with its status messages (prefix constant + data / data_map).
 
-    python3 test_profile.py octavio_bridge.xml 10.0.0.27
+    python3 test_profile.py octavio_bridge.xml 192.168.1.50
 
 This checks the command strings and the status parsing as written in the
 profile; it does not emulate Blueprint itself.

@@ -9,7 +9,7 @@ the full command → device → feedback loop. Not part of the .c4z.
 ]]
 
 local socket = require("socket")
-local HOST = arg[1] or "10.0.0.27"
+local HOST = arg[1] or "192.168.1.50"
 
 local timers = {}
 local sock

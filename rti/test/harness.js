@@ -4,7 +4,7 @@
 const net = require("net");
 const fs = require("fs");
 const vm = require("vm");
-const host = process.argv[2] || "10.0.0.27";
+const host = process.argv[2] || "192.168.1.50";
 const vars = {};
 const events = [];
 

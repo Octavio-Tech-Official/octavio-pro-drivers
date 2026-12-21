@@ -6,7 +6,7 @@ runtime (TcpSocket, Timer, Controls, Properties), connected to a real device.
 ]]
 
 local socket = require("socket")
-local HOST = arg[1] or "10.0.0.27"
+local HOST = arg[1] or "192.168.1.50"
 local now = socket.gettime
 
 -- Design time, for both models.

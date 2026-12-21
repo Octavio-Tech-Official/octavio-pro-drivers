@@ -6,7 +6,7 @@ alert and os.sleep, against a real device.
 ]]
 
 local socket = require('socket')
-local IP = arg[1] or '10.0.0.27'
+local IP = arg[1] or '192.168.1.50'
 local bus = {}
 
 local function load_script(name)

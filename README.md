@@ -2,8 +2,11 @@
 
 Free two-way IP drivers for the Octavio Bridge sound processor and the
 Octavio StreamG2 streamer. They use the device's line-based text protocol on
-TCP port 23 (`PROTOCOL.md`, shipped with the device service): the device
+TCP port 23 ([PROTOCOL.md](PROTOCOL.md)): the device
 pushes every state change, including changes made with the Octavio app.
+
+Ready-to-install files are in the
+[releases](https://github.com/Octavio-Tech-Official/octavio-pro-drivers/releases).
 
 Provided as is. Not affiliated with or endorsed by Snap One, Savant Systems, QSC, RTI or
 Crestron.
@@ -100,6 +103,10 @@ compiled: see `crestron/README.md`.
 `octavio.rtidriver` (one driver for both products), built with
 `python3 rti/build.py`, plus a Two-Way Strings sheet for integrators who
 prefer RTI's generic driver. See `rti/README.md`.
+
+## License
+
+MIT
 
 ## Status
 
