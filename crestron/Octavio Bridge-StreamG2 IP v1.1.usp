@@ -8,7 +8,7 @@ commands in the same form ending with CR. See PROTOCOL.md of the product.
 Provided as is by Octavio. Not affiliated with or endorsed by Crestron.
 */
 
-#SYMBOL_NAME "Octavio Bridge-StreamG2 IP v1.0"
+#SYMBOL_NAME "Octavio Bridge-StreamG2 IP v1.1"
 #CATEGORY "28" // Receiver/Processor
 #DEFAULT_VOLATILE
 #ENABLE_STACK_CHECKING
@@ -202,6 +202,8 @@ SOCKETCONNECT Client
 {
     Connected_Fb = 1;
     Status$ = "Connected";
+    // Lets Octavio support know which system is used.
+    SendCommand("client crestron");
     // With a password enabled, the product refuses everything until "auth".
     if (Len(Password) > 0)
     {

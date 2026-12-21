@@ -10,7 +10,7 @@ Templates for Loxone Config:
 
 1. Give the product and the Miniserver a DHCP reservation.
 2. Tell the product where to send its status, once, from a browser:
-   `http://<product-ip>:8091/v1/cmd/udp_push/<miniserver-ip>:7000`
+   `http://<product-ip>:8091/v1/cmd/udp_push/<miniserver-ip>:7000?client=loxone`
    (kept across restarts; `.../udp_push/off` stops it).
 3. In Loxone Config, import `VO_Octavio.xml` and `VIU_Octavio.xml`
    (Virtual Outputs / Virtual Inputs → Import template), then replace
@@ -32,7 +32,7 @@ Notes:
 - In standby the product refuses volume, mute and sound settings; an input
   or preset command wakes it up by itself.
 - If a password is enabled on the product (Octavio app: Settings →
-  Advanced settings → Home automation), add `?token=<password>` to the
+  Advanced settings → Home automation), add `&token=<password>` to the
   `udp_push` address of step 2, to each command and to the HTTP input
   address.
 

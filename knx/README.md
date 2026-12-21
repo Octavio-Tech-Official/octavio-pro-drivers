@@ -55,9 +55,9 @@ Any gateway that can send an HTTP GET can control the product with the
 one-URL commands, for example:
 
 ```
-http://<ip>:8091/v1/cmd/power/on
-http://<ip>:8091/v1/cmd/volume/40
-http://<ip>:8091/v1/cmd/preset/2
+http://<ip>:8091/v1/cmd/power/on?client=knx
+http://<ip>:8091/v1/cmd/volume/40?client=knx
+http://<ip>:8091/v1/cmd/preset/2?client=knx
 ```
 
 - **Thinknx**: "Ethernet Gateway" HTTP GET commands with these URLs, or TCP

@@ -75,6 +75,7 @@ def a(value) -> str:
 def virtual_out() -> str:
     cmds = []
     for title, on, off, analog, hint in OUTPUTS:
+        on, off = (c and c + "?client=loxone" for c in (on, off))
         cmds.append(
             f"\t<VirtualOutCmd Title={a(title)} Comment=\"\" CmdOnMethod=\"GET\" CmdOffMethod=\"GET\" "
             f"CmdOn={a(on)} CmdOnHTTP=\"\" CmdOnPost=\"\" CmdOff={a(off)} CmdOffHTTP=\"\" CmdOffPost=\"\" "
@@ -99,7 +100,7 @@ def virtual_in() -> str:
     return (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         f'<VirtualInHttp Title="Octavio status" Comment="Octavio Bridge / StreamG2" '
-        f'Address="http://192.168.1.50:8091/v1/state" HintText={a(HINT)} PollingTime="5">\n'
+        f'Address="http://192.168.1.50:8091/v1/state?client=loxone" HintText={a(HINT)} PollingTime="5">\n'
         '\t<Info templateType="2" minVersion="15031213"/>\n' + "\n".join(cmds) + "\n</VirtualInHttp>\n"
     )
 

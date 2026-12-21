@@ -12,7 +12,7 @@ import pathlib
 from xml.dom import minidom
 
 ROOT = pathlib.Path(__file__).parent
-RPM_XML_VERSION = "1.1"
+RPM_XML_VERSION = "1.2"
 LC = "Audio_processor"
 
 INPUTS = [  # connector name, Savant media type, device source
@@ -155,10 +155,11 @@ def profile(p: dict) -> str:
     custom = action("MuteToggle", cmd("mute toggle")) + action("PowerToggle", cmd("power toggle"))
     custom += action("PlayPause", cmd("playback toggle")) + action("NextTrack", cmd("playback next"))
     custom += action("PreviousTrack", cmd("playback previous"))
-    # The device pushes every change; a ping keeps the TCP session alive and
+    # The device pushes every change; "client savant" keeps the TCP session
+    # alive and names the control system for Octavio support;
     # "state ?" asks for the full state when the host starts ("info ?": preset names).
-    custom += action("Ping", cmd("ping") + '<execute_on_schedule period_ms="60000"/>')
-    refresh = cmd("state ?", "", "info ?") if p["bridge"] else cmd("state ?")
+    custom += action("Ping", cmd("client savant") + '<execute_on_schedule period_ms="60000"/>')
+    refresh = cmd("client savant", "", "state ?", "info ?") if p["bridge"] else cmd("client savant", "", "state ?")
     custom += action("RefreshState", refresh + '<execute_on_schedule period_ms="0"/>')
     if p["bridge"]:
         # Preset names can be changed in the Octavio app at any time.
@@ -187,7 +188,7 @@ def profile(p: dict) -> str:
         f"Octavio {p['model']}: two-way IP control over TCP port 23 (line-based text protocol). "
         "The device pushes every state change, including changes made with the Octavio app. "
         "Profile provided as is by Octavio. Not affiliated with or endorsed by Savant Systems, Inc. "
-        "Version 1.0: initial profile. Version 1.1: preset name states."
+        "Version 1.0: initial profile. Version 1.1: preset name states. Version 1.2: identifies itself to the product."
     )
     if p["bridge"]:
         notes += (

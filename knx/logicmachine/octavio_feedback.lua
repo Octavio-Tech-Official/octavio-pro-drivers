@@ -62,6 +62,7 @@ if not sock then
     os.sleep(10)
     return
   end
+  sock:send('client knx\r') -- lets Octavio support know which system is used
   if PASSWORD ~= '' then sock:send('auth ' .. PASSWORD .. '\r') end
   sock:send('info ?\r')
   info_at = os.time()

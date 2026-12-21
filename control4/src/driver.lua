@@ -113,6 +113,7 @@ function OnConnectionStatusChanged(idBinding, nPort, strStatus)
     gBuffer = ""
     gLastRx = now_ms()
     C4:UpdateProperty("Connection Status", "Connected")
+    send("client control4") -- lets Octavio support know which system is used
     local password = Properties["Password"] or ""
     if password ~= "" then send("auth " .. password) end
     send("info ?") -- preset names; the device sends its full state by itself

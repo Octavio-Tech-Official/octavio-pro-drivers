@@ -64,6 +64,7 @@ function OnConnect() {
   gBuffer = "";
   gLastRx = Now();
   SystemVars.Write("Connected", true);
+  Send("client rti"); // lets Octavio support know which system is used
   if (Password != "") Send("auth " + Password);
   Send("info ?"); // preset names; the device sends its full state by itself
   gPingTimer.Start(OnPing, PING_MS);

@@ -37,8 +37,8 @@ local http = require('socket.http')
 http.TIMEOUT = 3
 
 local function send(path)
-  local url = 'http://' .. IP .. ':8091/v1/cmd/' .. path
-  if PASSWORD ~= '' then url = url .. '?token=' .. PASSWORD end
+  local url = 'http://' .. IP .. ':8091/v1/cmd/' .. path .. '?client=knx'
+  if PASSWORD ~= '' then url = url .. '&token=' .. PASSWORD end
   local body, code = http.request(url)
   if code ~= 200 then
     alert('[octavio] %s -> %s %s', path, tostring(code), tostring(body))

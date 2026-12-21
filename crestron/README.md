@@ -1,6 +1,6 @@
 # Octavio Bridge and StreamG2 with Crestron
 
-## SIMPL+ module: `Octavio Bridge-StreamG2 IP v1.0.usp`
+## SIMPL+ module: `Octavio Bridge-StreamG2 IP v1.1.usp`
 
 For SIMPL Windows programs on 3-Series and 4-Series processors. Delivered
 as source: add it to the program folder, SIMPL Windows compiles it with the

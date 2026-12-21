@@ -9,8 +9,8 @@ Provided as is by Octavio. Not affiliated with or endorsed by QSC.
 
 PluginInfo = {
   Name = "Octavio~Bridge and StreamG2",
-  Version = "1.0.0.0",
-  BuildVersion = "1.0.0.0",
+  Version = "1.1.0.0",
+  BuildVersion = "1.1.0.0",
   Id = "5b0f3c8e-6d1a-4e57-9b8f-0c3a7d2e9f41",
   Author = "Octavio",
   Description = "Two-way IP control of Octavio Bridge and StreamG2",
@@ -250,6 +250,7 @@ if Controls then
   Sock.EventHandler = function(sock, evt, err)
     if evt == TcpSocket.Events.Connected then
       ReportStatus("OK", "")
+      Send("client qsys") -- lets Octavio support know which system is used
       local password = Properties["Password"].Value
       if password ~= "" then Send("auth " .. password) end
       Send("info ?")

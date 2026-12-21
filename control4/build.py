@@ -14,7 +14,7 @@ import zipfile
 from xml.dom import minidom
 
 ROOT = pathlib.Path(__file__).parent
-VERSION = 1  # integer, bump on every release
+VERSION = 2  # integer, bump on every release
 MODIFIED = datetime.date.today().strftime("%m/%d/%Y") + " 12:00"
 
 INPUTS = [  # id, name, Control4 class
