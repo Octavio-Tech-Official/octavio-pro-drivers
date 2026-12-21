@@ -7,7 +7,9 @@ products (Bridge-only functions are grouped in a "Bridge" category).
 
 Install: Integration Designer → processor → **Add Driver** → choose
 `octavio.rtidriver`, then enter the product's IP address in the driver
-settings (DHCP reservation recommended).
+settings (DHCP reservation recommended), and the **Password** if one is
+enabled on the product (Octavio app: Settings → Advanced settings → Home
+automation).
 
 - **Functions:** Power (on, standby, toggle), Set Volume 0-100, Volume
   Up/Down (repeat while held), Mute, Playback (streaming). Bridge: Select
@@ -15,7 +17,9 @@ settings (DHCP reservation recommended).
 - **Variables:** Connected, Health OK, Power, Volume, Mute, Playing, Title,
   Artist, Album. Bridge: Input (text and one flag per input), Preset
   (number, name, one flag per preset, the three preset names from the
-  Octavio app), Night Mode, Loudness, Spatial Mode, Room Calibration.
+  Octavio app, read again every minute), Night Mode, Loudness, Spatial
+  Mode, Room Calibration. Preset Name reads "Modified settings" when the
+  settings were changed after selecting a preset (Preset = 0).
 - **Events:** Connected, Disconnected, Preset Changed.
 
 The package is unsigned, for direct distribution to dealers; it is not on

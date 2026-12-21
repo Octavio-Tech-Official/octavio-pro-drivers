@@ -8,11 +8,13 @@
 
 var PORT = 23;
 var PING_MS = 20000;
+var INFO_MS = 60000; // preset names can be changed in the Octavio app at any time
+var CUSTOM_PRESET_NAME = "Modified settings";
 var RETRY_MS = 5000;
 
 var Debug = Config.Get("DebugTrace") == "true";
 var Host = Config.Get("IPAddress");
-var Token = Config.Get("Token") || "";
+var Password = Config.Get("Token") || ""; // setting labelled "Password"; variable kept for existing projects
 
 var SOURCES = { spdif: "Optical", aux1: "RCA 1", aux2: "RCA 2", usbc: "USB-C", stream: "Streaming" };
 var SWITCHES = { night: "Night", loudness: "Loudness", spatial: "Spatial", room_eq: "RoomCalibration" };
@@ -29,6 +31,7 @@ gComm.OnDisconnectFunc = OnDisconnect;
 gComm.OnConnectFailedFunc = OnDisconnect;
 var gRetryTimer = new Timer();
 var gPingTimer = new Timer();
+var gInfoTimer = new Timer();
 
 function Log(msg) {
   if (Debug) System.Print("Octavio: " + msg + "\r\n");
@@ -61,9 +64,10 @@ function OnConnect() {
   gBuffer = "";
   gLastRx = Now();
   SystemVars.Write("Connected", true);
-  if (Token != "") Send("auth " + Token);
+  if (Password != "") Send("auth " + Password);
   Send("info ?"); // preset names; the device sends its full state by itself
   gPingTimer.Start(OnPing, PING_MS);
+  gInfoTimer.Start(OnInfoRefresh, INFO_MS);
   System.SignalEvent("CONNECTED");
 }
 
@@ -72,6 +76,7 @@ function OnDisconnect() {
   gConnected = false;
   SystemVars.Write("Connected", false);
   gPingTimer.Stop();
+  gInfoTimer.Stop();
   if (was) System.SignalEvent("DISCONNECTED");
   gComm.Close();
   gRetryTimer.Start(OnRetry, RETRY_MS);
@@ -91,6 +96,12 @@ function OnPing() {
   }
   Send("ping");
   gPingTimer.Start(OnPing, PING_MS);
+}
+
+function OnInfoRefresh() {
+  if (!gConnected) return;
+  Send("info ?");
+  gInfoTimer.Start(OnInfoRefresh, INFO_MS);
 }
 
 function OnCommRx(data) {
@@ -143,7 +154,7 @@ function Apply(key, value) {
     var n = parseInt(value, 10);
     gPreset = isNaN(n) ? 0 : n;
     SystemVars.Write("Preset", gPreset);
-    SystemVars.Write("PresetName", isNaN(n) ? "Custom" : gPresetNames[n - 1]);
+    SystemVars.Write("PresetName", isNaN(n) ? CUSTOM_PRESET_NAME : gPresetNames[n - 1]);
     for (var i = 1; i <= 3; i++) SystemVars.Write("Preset" + i + "Active", n == i);
     System.SignalEvent("PRESET_CHANGED");
   } else if (SWITCHES[key]) {

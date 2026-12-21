@@ -44,7 +44,7 @@
       </parameter>
     </function>
     <function export="SelectPreset" name="Select Preset" repeatrate="0">
-      <parameter default="1" name="Preset" type="mcinteger">
+      <parameter default="1" description="Preset names from the Octavio app: variables Preset 1/2/3 Name" name="Preset" type="mcinteger">
         <choice name="Preset 1" value="1" />
         <choice name="Preset 2" value="2" />
         <choice name="Preset 3" value="3" />

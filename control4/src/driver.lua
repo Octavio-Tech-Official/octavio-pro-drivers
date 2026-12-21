@@ -21,9 +21,12 @@ OUTPUTS = { "4000", "7000" } -- audio output and room binding
 INPUT_TO_SOURCE = { [3000] = "spdif", [3001] = "aux1", [3002] = "aux2", [3003] = "usbc" }
 SOURCE_TO_INPUT = {}
 for id, name in pairs(INPUT_TO_SOURCE) do SOURCE_TO_INPUT[name] = id end
+SOURCE_NAMES = { spdif = "Optical", aux1 = "RCA 1", aux2 = "RCA 2", usbc = "USB-C", stream = "Streaming" }
+CUSTOM_PRESET_NAME = "Modified settings"
 
 RAMP_MS = 250       -- held volume key: one step every RAMP_MS
 PING_MS = 20000     -- heartbeat
+INFO_MS = 60000     -- preset names can be changed in the Octavio app at any time
 RETRY_MIN_MS = 2000
 RETRY_MAX_MS = 60000
 
@@ -34,6 +37,8 @@ gRetryMs = RETRY_MIN_MS
 gRetryTimer = nil
 gPingTimer = nil
 gRampTimer = nil
+gInfoTimer = nil
+gPresetNames = {}   -- names from "info ?", by preset number
 gLastRx = 0
 gDebug = false
 
@@ -108,16 +113,18 @@ function OnConnectionStatusChanged(idBinding, nPort, strStatus)
     gBuffer = ""
     gLastRx = now_ms()
     C4:UpdateProperty("Connection Status", "Connected")
-    local token = Properties["Token"] or ""
-    if token ~= "" then send("auth " .. token) end
+    local password = Properties["Password"] or ""
+    if password ~= "" then send("auth " .. password) end
     send("info ?") -- preset names; the device sends its full state by itself
     start_ping()
+    start_info_refresh()
     C4:FireEvent("Connected")
   else
     local was = gOnline
     gOnline = false
     gPingTimer = cancel(gPingTimer)
     gRampTimer = cancel(gRampTimer)
+    gInfoTimer = cancel(gInfoTimer)
     C4:UpdateProperty("Connection Status", "Disconnected")
     if was then C4:FireEvent("Disconnected") end
     schedule_retry()
@@ -135,6 +142,13 @@ function start_ping()
       return
     end
     send("ping")
+  end, true)
+end
+
+function start_info_refresh()
+  gInfoTimer = cancel(gInfoTimer)
+  gInfoTimer = C4:SetTimer(INFO_MS, function()
+    if gOnline then send("info ?") end
   end, true)
 end
 
@@ -165,13 +179,20 @@ function handle_line(line)
   if key == "error" then
     print("[Octavio] " .. line)
     if string.find(value, "^unauthorized") then
-      C4:UpdateProperty("Connection Status", "Wrong or missing token")
+      C4:UpdateProperty("Connection Status", "Wrong or missing password")
     end
     return
   end
   if key == "info" then
     local n, name = string.match(value, "^preset(%d) (.+)$")
-    if n then C4:UpdateProperty("Preset " .. n .. " Name", name) end
+    if n then
+      n = tonumber(n)
+      if gPresetNames[n] ~= name then
+        gPresetNames[n] = name
+        C4:UpdateProperty("Preset " .. n .. " Name", name)
+        if gState.preset == tostring(n) then set_variable("PRESET_NAME", name) end
+      end
+    end
     local model = string.match(value, "^model (%S+)$")
     if model then C4:UpdateProperty("Model", model) end
     local version = string.match(value, "^version (%S+)$")
@@ -181,6 +202,12 @@ function handle_line(line)
   local previous = gState[key]
   gState[key] = value
   apply_state(key, value, previous)
+end
+
+function preset_name(value)
+  local n = tonumber(value)
+  if n == nil then return CUSTOM_PRESET_NAME end
+  return gPresetNames[n] or ("Preset " .. value)
 end
 
 function apply_state(key, value, previous)
@@ -198,11 +225,13 @@ function apply_state(key, value, previous)
     local input = SOURCE_TO_INPUT[value]
     notify("INPUT_OUTPUT_CHANGED", { INPUT = input and tostring(input) or "-1" })
     set_variable("SOURCE", value)
+    set_variable("SOURCE_NAME", SOURCE_NAMES[value] or value)
   elseif key == "preset" then
     if value == "1" or value == "2" or value == "3" then
       notify("SURROUND_MODE_CHANGED", { SURROUND_MODE = value })
     end
     set_variable("PRESET", value)
+    set_variable("PRESET_NAME", preset_name(value))
     if previous ~= nil and previous ~= value then C4:FireEvent("Preset Changed") end
   elseif key == "night" or key == "loudness" or key == "spatial" or key == "room_eq" then
     set_variable(string.upper(key), value == "on")
@@ -305,7 +334,7 @@ function OnDriverInit(strDIT)
     C4:AddVariable(name, "0", "BOOL")
   end
   C4:AddVariable("VOLUME", "0", "INT")
-  for _, name in ipairs({ "SOURCE", "PRESET", "MEDIA_TITLE", "MEDIA_ARTIST" }) do
+  for _, name in ipairs({ "SOURCE", "SOURCE_NAME", "PRESET", "PRESET_NAME", "MEDIA_TITLE", "MEDIA_ARTIST" }) do
     C4:AddVariable(name, "", "STRING")
   end
 end
@@ -320,12 +349,13 @@ function OnDriverDestroyed(strDIT)
   gRetryTimer = cancel(gRetryTimer)
   gPingTimer = cancel(gPingTimer)
   gRampTimer = cancel(gRampTimer)
+  gInfoTimer = cancel(gInfoTimer)
 end
 
 function OnPropertyChanged(strProperty)
   if strProperty == "Debug Mode" then
     gDebug = Properties["Debug Mode"] == "On"
-  elseif strProperty == "Token" and gOnline then
+  elseif strProperty == "Password" and gOnline then
     C4:NetDisconnect(NET, PORT)
     OnConnectionStatusChanged(NET, PORT, "OFFLINE")
   end

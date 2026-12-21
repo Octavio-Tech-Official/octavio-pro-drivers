@@ -15,21 +15,24 @@ Crestron.
 
 - Receiver proxy: power, volume (discrete, up/down, held keys), mute.
 - Bridge: inputs (Optical, RCA 1, RCA 2, USB-C) and the three presets as
-  surround modes "Preset 1" to "Preset 3" (their names from the Octavio app
-  are shown in the driver properties).
+  surround modes "Preset 1" to "Preset 3": Control4 cannot rename surround
+  modes after the driver is loaded. The names from the Octavio app are in
+  the driver properties and the `PRESET_NAME` variable, read again every
+  minute.
 - Bridge programming: Select Preset, Set Night Mode, Set Loudness, Set
   Spatial Mode, Set Room Calibration; events Preset Changed, Night Mode
-  Changed; variables for every state.
+  Changed; variables for every state, plus `SOURCE_NAME` and `PRESET_NAME`
+  for display.
 - Install: Composer Pro → Driver → Add or Update Driver. The product
   announces itself with SDDP (device service 1.1 or later) and appears in the
-  Discovered tab; otherwise set the IP in Connections → Network. Optional
-  token in the driver properties.
+  Discovered tab; otherwise set the IP in Connections → Network. If a
+  password is enabled on the product, enter it in the **Password** property.
 
 `control4/test/harness.lua` runs `driver.lua` under Lua 5.1 with a stand-in
 for the Control4 API, connected to a real device:
 
 ```sh
-docker run --rm -v "$PWD/control4":/w -w /w alpine:3.20 sh -c \
+docker run --rm -e OCTAVIO_PASSWORD -v "$PWD/control4":/w -w /w alpine:3.20 sh -c \
   'apk add -q lua5.1 lua5.1-socket && lua5.1 test/harness.lua <device-ip>'
 ```
 
@@ -42,10 +45,12 @@ docker run --rm -v "$PWD/control4":/w -w /w alpine:3.20 sh -c \
 - Power, volume (set, up, down), mute with feedback.
 - Bridge: inputs, presets (`SelectPreset1..3`, `SelectPreset`), night mode,
   loudness, spatial mode and room calibration (On, Off, Toggle) with
-  feedback states (`CurrentInput`, `CurrentPreset`, `CurrentNightMode`…).
+  feedback states (`CurrentInput`, `CurrentPreset`, `CurrentNightMode`…),
+  and the preset names from the Octavio app (`Preset1Name`..`Preset3Name`,
+  read again every minute).
 - Install: import the XML into the Blueprint component library, then add
   the component to the layout and set its IP address.
-- The token option of the device is not supported: leave it disabled.
+- The password option of the device is not supported: leave it disabled.
 
 `savant/test_profile.py <profile.xml> <device-ip>` plays the profile's
 actions against a device and decodes the replies with its status messages.
@@ -57,33 +62,38 @@ to `Documents\QSC\Q-Sys Designer\Plugins` or double-click it.
 
 - Controls with pins: power (toggle, on, standby), volume (fader, held
   up/down), mute, play/pause, next, previous, now playing, status.
-- Bridge: input and preset combo boxes (preset names from the Octavio app),
-  three preset triggers, night mode, loudness, spatial mode, room
-  calibration.
-- Enter the device IP in the `IPAddress` control; optional token property.
+- Bridge: input and preset combo boxes, three preset triggers labelled with
+  the preset names from the Octavio app (read again every minute), night
+  mode, loudness, spatial mode, room calibration.
+- Enter the device IP in the `IPAddress` control, and the password in the
+  **Password** property if one is enabled on the product.
 
 `qsys/test/harness.lua` loads the plugin under Lua 5.3 with a stand-in for
 the Q-SYS runtime, connected to a real device:
 
 ```sh
-docker run --rm -v "$PWD/qsys":/w -w /w alpine:3.20 sh -c \
+docker run --rm -e OCTAVIO_PASSWORD -v "$PWD/qsys":/w -w /w alpine:3.20 sh -c \
   'apk add -q lua5.3 lua5.3-socket && lua5.3 test/harness.lua <device-ip>'
 ```
 
 ## KNX (`knx/`) and Loxone (`loxone/`)
 
 - **KNX**, through LogicMachine or Wiser for KNX: an event script for the
-  commands and a resident script for real-time status, with a ready group
-  address and DPT table. Notes for Thinknx and Gira HomeServer.
-- **Loxone**: Virtual Output and Virtual HTTP Input templates to import into
-  Loxone Config.
+  commands and a resident script for real-time status (including the name
+  of the active preset), with a ready group address and DPT table. Notes for
+  Thinknx and Gira HomeServer.
+- **Loxone**: Virtual Output template for the commands, Virtual UDP Input
+  template for real-time status (`VIU_Octavio.xml`, from the product's
+  `udp_push`), and Virtual HTTP Input template for polled status if UDP is
+  not possible.
 
 See the README in each folder.
 
 ## Crestron (`crestron/`)
 
-SIMPL+ module (source) for SIMPL Windows programs, 3-Series and 4-Series.
-Not yet compiled: see `crestron/README.md`.
+SIMPL+ module (source) for SIMPL Windows programs, 3-Series and 4-Series,
+with a `Password` parameter for products protected by a password. Not yet
+compiled: see `crestron/README.md`.
 
 ## RTI (`rti/`)
 

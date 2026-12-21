@@ -2,7 +2,7 @@
 Test harness: runs src/driver.lua under Lua 5.1 with a stand-in for the
 Control4 API, connected to a real device over TCP.
 
-  lua5.1 test/harness.lua <device-ip>
+  lua5.1 test/harness.lua <device-ip>     (OCTAVIO_PASSWORD=... if a password is set)
 
 Prints what the driver sends to the proxy, so a run against a Bridge shows
 the full command → device → feedback loop. Not part of the .c4z.
@@ -14,7 +14,7 @@ local HOST = arg[1] or "10.0.0.27"
 local timers = {}
 local sock
 local proxyLog = {}
-Properties = { ["Token"] = "", ["Debug Mode"] = "Off" }
+Properties = { ["Password"] = os.getenv("OCTAVIO_PASSWORD") or "", ["Debug Mode"] = "Off" }
 local variables = {}
 
 local function now() return math.floor(socket.gettime() * 1000) end
@@ -121,5 +121,6 @@ end)
 step("BINDING_CHANGE_ACTION (re-announce)", function() ReceivedFromProxy(5001, "BINDING_CHANGE_ACTION", {}) end, 300)
 step("LUA_ACTION RECONNECT", function() ExecuteCommand("LUA_ACTION", { ACTION = "RECONNECT" }) end, 2000)
 print("variables: VOLUME=" .. tostring(variables["VOLUME"]) .. " PRESET=" .. tostring(variables["PRESET"])
-  .. " SOURCE=" .. tostring(variables["SOURCE"]) .. " NIGHT=" .. tostring(variables["NIGHT"]))
+  .. " PRESET_NAME=" .. tostring(variables["PRESET_NAME"]) .. " SOURCE=" .. tostring(variables["SOURCE"])
+  .. " SOURCE_NAME=" .. tostring(variables["SOURCE_NAME"]) .. " NIGHT=" .. tostring(variables["NIGHT"]))
 OnDriverDestroyed("DIT_UPDATING")

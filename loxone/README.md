@@ -31,8 +31,10 @@ Notes:
 - With `VI_Octavio.xml` instead, the status is polled every 5 s.
 - In standby the product refuses volume, mute and sound settings; an input
   or preset command wakes it up by itself.
-- If the installer enabled a token on the product, add `?token=<token>` to
-  each command and to the input address.
+- If a password is enabled on the product (Octavio app: Settings →
+  Advanced settings → Home automation), add `?token=<password>` to the
+  `udp_push` address of step 2, to each command and to the HTTP input
+  address.
 
 `build.py` generates the files. `test_templates.py <product-ip>` checks the
 HTTP input against `/v1/state` and plays the commands on a real product;

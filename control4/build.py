@@ -82,8 +82,9 @@ def driver_xml(p: dict) -> str:
     ]
     capabilities = "".join(f"<{k}>{v}</{k}>" for k, v in caps)
     if p["presets"]:
-        # Static list: Control4 cannot rename surround modes at runtime. The
-        # names given in the Octavio app are shown in the driver properties.
+        # Static list: surround modes exist only in driver.xml (receiver proxy
+        # reference: no notification or API changes them at runtime). The names
+        # from the Octavio app go to the Preset N Name properties and PRESET_NAME.
         capabilities += "<surround_modes>" + "".join(
             f"<surround_mode><name>Preset {i}</name><id>{i}</id></surround_mode>" for i in (1, 2, 3)
         ) + "</surround_modes>"
@@ -106,7 +107,7 @@ def driver_xml(p: dict) -> str:
         prop("Model", default=p["model"]),
         prop("Service Version"),
         prop("Connection Status", default="Not connected"),
-        prop("Token", readonly=False),
+        prop("Password", readonly=False),
         prop("Debug Mode", "LIST", "Off", readonly=False, items=["Off", "On"]),
     ]
     commands = []

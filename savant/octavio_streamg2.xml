@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<component xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="racepoint_component_profile.xsd" manufacturer="Octavio" model="StreamG2" device_class="AV_processor" minimum_component_engine_version="0.0" rpm_xml_version="1.0">
-  <notes>Octavio StreamG2: two-way IP control over TCP port 23 (line-based text protocol). The device pushes every state change, including changes made with the Octavio app. Profile provided as is by Octavio. Not affiliated with or endorsed by Savant Systems, Inc. Version 1.0: initial profile.</notes>
+<component xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="racepoint_component_profile.xsd" manufacturer="Octavio" model="StreamG2" device_class="AV_processor" minimum_component_engine_version="0.0" rpm_xml_version="1.1">
+  <notes>Octavio StreamG2: two-way IP control over TCP port 23 (line-based text protocol). The device pushes every state change, including changes made with the Octavio app. Profile provided as is by Octavio. Not affiliated with or endorsed by Savant Systems, Inc. Version 1.0: initial profile. Version 1.1: preset name states.</notes>
   <component_properties>
     <always_repeat_input_selection>true</always_repeat_input_selection>
   </component_properties>
@@ -86,7 +86,7 @@
     </universal_component_actions>
     <resource_component_actions resource_type="AV_VOLUMECONTROL_FUNCTION">
       <action name="SetVolume">
-        <action_argument name="VolumeValue" note="0-50"/>
+        <action_argument name="VolumeValue" note="0-50 (Savant volume scale, converted to the device's 0-100)"/>
         <command_interface interface="ip">
           <command response_required="no">
             <command_string type="character">volume </command_string>

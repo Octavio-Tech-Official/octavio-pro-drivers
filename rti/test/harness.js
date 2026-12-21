@@ -26,7 +26,7 @@ class Timer {
 }
 const ctx = {
   TCP, Timer, Math, Date, Number, isNaN, parseInt,
-  Config: { Get: (k) => ({ IPAddress: host, Token: "", DebugTrace: "false" })[k] },
+  Config: { Get: (k) => ({ IPAddress: host, Token: process.env.OCTAVIO_PASSWORD || "", DebugTrace: "false" })[k] },
   SystemVars: { Write: (k, v) => { vars[k] = v; return true; }, Read: (k) => vars[k] },
   System: { Print: (s) => process.stdout.write(s), SignalEvent: (e) => events.push(e) },
 };

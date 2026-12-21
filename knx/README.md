@@ -14,7 +14,9 @@ Two Lua scripts in `logicmachine/`:
 
 1. Give the product a DHCP reservation.
 2. Create the group addresses below (or edit the tables at the top of both
-   scripts), and set `IP` in both scripts.
+   scripts), and set `IP` in both scripts. If a password is enabled on the
+   product (Octavio app: Settings → Advanced settings → Home automation),
+   set `PASSWORD` in both scripts too.
 3. Add the tag `octavio` to every command address, then create the event
    script on that tag and the resident script.
 
@@ -29,9 +31,16 @@ Two Lua scripts in `logicmachine/`:
 | Night mode | 1/1/7 | 1/2/7 | 1.001 |
 | Loudness | 1/1/8 | 1/2/8 | 1.001 |
 | Spatial mode | 1/1/9 | 1/2/9 | 1.001 |
+| Name of the active preset (text) | — | 1/2/10 | 16.001 |
 
 Input, preset, night mode, loudness and spatial mode exist on the Bridge
-only. Use the status addresses for push-button LEDs and visualisations:
+only.
+
+The preset name address carries the name given in the Octavio app, read
+again every minute. DPT 16.001 holds 14 characters: longer names are cut,
+and modified settings read `Modified` ("Modified settings" does not fit).
+Set `PRESET_NAME_GA` to `nil` in `octavio_feedback.lua` if you do not use
+it. Use the status addresses for push-button LEDs and visualisations:
 they follow every change, including those made with the Octavio app.
 
 In standby the product refuses volume, mute and sound settings; send power

@@ -10,7 +10,7 @@ script); keep command and status addresses distinct.
 ]]
 
 local IP = '192.168.1.50'   -- product address (use a DHCP reservation)
-local TOKEN = ''            -- only if the installer enabled a token
+local PASSWORD = ''         -- only if a password is enabled on the product (Octavio app)
 
 -- Command group address → function(value) returning "key/value", or nil.
 local onoff = function(on, off)
@@ -38,7 +38,7 @@ http.TIMEOUT = 3
 
 local function send(path)
   local url = 'http://' .. IP .. ':8091/v1/cmd/' .. path
-  if TOKEN ~= '' then url = url .. '?token=' .. TOKEN end
+  if PASSWORD ~= '' then url = url .. '?token=' .. PASSWORD end
   local body, code = http.request(url)
   if code ~= 200 then
     alert('[octavio] %s -> %s %s', path, tostring(code), tostring(body))

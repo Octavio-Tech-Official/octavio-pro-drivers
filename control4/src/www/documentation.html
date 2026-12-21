@@ -14,20 +14,29 @@ driver and enter the IP address in <b>Connections &gt; Network</b>. The
 driver connects on TCP port 23.</li>
 <li>Bridge: bind the audio inputs you use (Optical, RCA 1, RCA 2, USB-C) and
 the output to the room.</li>
-<li>If the installer enabled a token on the product, enter it in the
-<b>Token</b> property.</li>
+<li>If a password is enabled on the product (Octavio app: Settings &gt;
+Advanced settings &gt; Home automation), enter it in the <b>Password</b>
+property.</li>
 </ol>
 
 <h2>Features</h2>
 <ul>
 <li>Power on and standby, volume (discrete, up/down, held keys), mute.</li>
 <li>Bridge: input selection, and the three presets as surround modes
-"Preset 1" to "Preset 3". The names given in the Octavio app appear in the
-<b>Preset 1/2/3 Name</b> properties.</li>
+"Preset 1" to "Preset 3". Control4 reads surround mode names from the driver
+file only and cannot rename them afterwards, so the Navigator shows these
+numbers. The names given in the Octavio app appear in the <b>Preset 1/2/3
+Name</b> properties and in the PRESET_NAME variable; they are read again
+every minute, so a preset renamed in the app is picked up.</li>
 <li>Bridge programming commands: Select Preset, Set Night Mode, Set Loudness,
 Set Spatial Mode, Set Room Calibration (On, Off, Toggle).</li>
-<li>Variables: POWER, VOLUME, MUTE, SOURCE, PRESET, NIGHT, LOUDNESS, SPATIAL,
-ROOM_EQ, MEDIA_TITLE, MEDIA_ARTIST.</li>
+<li>Variables: POWER, VOLUME, MUTE, SOURCE, SOURCE_NAME, PRESET, PRESET_NAME,
+NIGHT, LOUDNESS, SPATIAL, ROOM_EQ, MEDIA_TITLE, MEDIA_ARTIST.</li>
+<li>SOURCE and PRESET hold the protocol values, for programming conditions
+(SOURCE: spdif, aux1, aux2, usbc, stream; PRESET: 1, 2, 3, custom).
+SOURCE_NAME and PRESET_NAME hold the names to display (SOURCE_NAME: Optical,
+RCA 1, RCA 2, USB-C, Streaming; PRESET_NAME: the preset name, or "Modified
+settings" when the settings were changed after selecting a preset).</li>
 <li>Events: Connected, Disconnected, Preset Changed, Night Mode Changed.</li>
 </ul>
 <p>State changes made with the Octavio app, the remote or another system are

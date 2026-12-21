@@ -18,6 +18,9 @@ Provided as is by Octavio. Not affiliated with or endorsed by Crestron.
 Octavio Bridge / StreamG2 - two-way IP control over TCP port 23.
 
 Parameter IP_Address: product address (give it a DHCP reservation).
+Parameter Password: only if a password is enabled on the product (Octavio
+app: Settings > Advanced settings > Home automation); leave it empty
+otherwise. A wrong or missing password shows in Status$.
 The module connects at program start and reconnects by itself.
 Reconnect (pulse): closes and reopens the connection.
 
@@ -25,7 +28,9 @@ Volume_Set and Volume_Fb use 0-65535 (Crestron analog scale);
 Volume_Percent_Fb gives 0-100. Volume_Up / Volume_Down repeat while held.
 
 Inputs, presets, night mode, loudness, spatial mode: Bridge only.
-Preset_Name$ and Preset_1..3_Name$ follow the names set in the Octavio app.
+Preset_Name$ and Preset_1..3_Name$ follow the names set in the Octavio app
+(read again every minute). Preset_Name$ reads "Modified settings" and
+Preset_Fb 0 when the settings were changed after selecting a preset.
 All feedback follows changes made with the Octavio app or other systems.
 #HELP_END
 
@@ -54,6 +59,7 @@ STRING_OUTPUT Title$, Artist$, Status$;
 // Parameters -------------------------------------------------------------------
 
 STRING_PARAMETER IP_Address[64];
+STRING_PARAMETER Password[64];
 
 #BEGIN_PARAMETER_PROPERTIES IP_Address
    propValidUnits = unitString;
@@ -61,11 +67,18 @@ STRING_PARAMETER IP_Address[64];
    propShortDescription = "IP address of the Octavio product";
 #END_PARAMETER_PROPERTIES
 
+#BEGIN_PARAMETER_PROPERTIES Password
+   propValidUnits = unitString;
+   propDefaultValue = "";
+   propShortDescription = "Product password, empty if none";
+#END_PARAMETER_PROPERTIES
+
 // Globals ----------------------------------------------------------------------
 
 TCP_CLIENT Client[4096];
 STRING PresetNames[3][64];
 INTEGER CurrentPreset;
+INTEGER Ticks; // keep-alive periods since the last "info ?"
 
 // Helpers ----------------------------------------------------------------------
 
@@ -99,7 +112,7 @@ Function ShowPresetName()
     }
     else
     {
-        Preset_Name$ = "Custom";
+        Preset_Name$ = "Modified settings";
     }
 }
 
@@ -175,7 +188,11 @@ Function HandleLine(STRING rxLine)
         else if (key = "media_title") Title$ = value;
         else if (key = "media_artist") Artist$ = value;
         else if (key = "info") HandleInfo(value);
-        else if (key = "error") Status$ = rxLine;
+        else if (key = "error")
+        {
+            if (Left(value, 12) = "unauthorized") Status$ = "Wrong or missing password";
+            else Status$ = rxLine;
+        }
     }
 }
 
@@ -185,8 +202,14 @@ SOCKETCONNECT Client
 {
     Connected_Fb = 1;
     Status$ = "Connected";
+    // With a password enabled, the product refuses everything until "auth".
+    if (Len(Password) > 0)
+    {
+        SendCommand("auth " + Password);
+    }
     // The product sends its full state by itself; ask for the preset names.
     SendCommand("info ?");
+    Ticks = 0;
 }
 
 SOCKETDISCONNECT Client
@@ -297,13 +320,23 @@ Function Main()
     PresetNames[3] = "Preset 3";
     WaitForInitializationComplete();
     OpenConnection();
-    // Keep-alive, and a new attempt if the connection could not be opened.
+    // Keep-alive, preset names every minute (they can be changed in the
+    // Octavio app), and a new attempt if the connection could not be opened.
     while (1)
     {
         Delay(2000); // 20 s
         if (Connected_Fb)
         {
-            SendCommand("ping");
+            Ticks = Ticks + 1;
+            if (Ticks >= 3)
+            {
+                Ticks = 0;
+                SendCommand("info ?");
+            }
+            else
+            {
+                SendCommand("ping");
+            }
         }
         else
         {

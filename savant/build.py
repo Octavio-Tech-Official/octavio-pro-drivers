@@ -12,11 +12,11 @@ import pathlib
 from xml.dom import minidom
 
 ROOT = pathlib.Path(__file__).parent
-RPM_XML_VERSION = "1.0"
+RPM_XML_VERSION = "1.1"
 LC = "Audio_processor"
 
 INPUTS = [  # connector name, Savant media type, device source
-    ("OPTICAL", "optical_digital", "spdif"),
+    ("Optical", "optical_digital", "spdif"),
     ("RCA 1", "rca_stereo", "aux1"),
     ("RCA 2", "rca_stereo", "aux2"),
     ("USB-C", "rca_stereo", "usbc"),  # no USB audio type in Savant profiles
@@ -35,13 +35,17 @@ SWITCHES = [  # device key, Savant state, action name
 ]
 
 
-def cmd(text: str, params: str = "") -> str:
+def cmd(text: str, params: str = "", *more: str) -> str:
+    """One command, or several in sequence (`more`: extra command strings without parameters)."""
     plist = f"<parameter_list>{params}</parameter_list>" if params else ""
-    return (
-        '<command_interface interface="ip"><command response_required="no">'
-        f'<command_string type="character">{text}</command_string>{plist}'
-        '<delay ms_delay="100"/></command></command_interface>'
+    commands = f'<command response_required="no"><command_string type="character">{text}</command_string>{plist}'
+    commands += '<delay ms_delay="100"/></command>'
+    commands += "".join(
+        f'<command response_required="no"><command_string type="character">{t}</command_string>'
+        '<delay ms_delay="100"/></command>'
+        for t in more
     )
+    return f'<command_interface interface="ip">{commands}</command_interface>'
 
 
 def action(name: str, body: str, argument: str = "", note: str = "") -> str:
@@ -104,6 +108,7 @@ def profile(p: dict) -> str:
     if p["bridge"]:
         variables += state_var("Input_current", "CurrentInput", "") + state_var("Preset_current", "CurrentPreset", "")
         variables += "".join(state_var(f"{state}_var", state, "OFF") for _, state, _ in SWITCHES)
+        variables += "".join(state_var(f"Preset{i}Name_var", f"Preset{i}Name", f"Preset {i}") for i in (1, 2, 3))
 
     if inputs:
         implementations = "".join(
@@ -126,6 +131,8 @@ def profile(p: dict) -> str:
             status("CurrentPreset", "preset", plain("CurrentPreset")),
         ]
         statuses += [status(state, key, on_off_map(state)) for key, state, _ in SWITCHES]
+        # "info preset1 Cinema"; the trailing space of the prefix skips "info preset1_icon movie".
+        statuses += [status(f"Preset{i}Name", f"info preset{i}", plain(f"Preset{i}Name")) for i in (1, 2, 3)]
 
     universal = action("PowerOn", cmd("power on")) + action("PowerOff", cmd("power standby"))
     volume = (
@@ -137,7 +144,7 @@ def profile(p: dict) -> str:
                 'parameter_data_type="character"/>',
             ),
             "VolumeValue",
-            "0-50",
+            "0-50 (Savant volume scale, converted to the device's 0-100)",
         )
         + action("IncreaseVolume", cmd("volume up"))
         + action("DecreaseVolume", cmd("volume down"))
@@ -149,9 +156,13 @@ def profile(p: dict) -> str:
     custom += action("PlayPause", cmd("playback toggle")) + action("NextTrack", cmd("playback next"))
     custom += action("PreviousTrack", cmd("playback previous"))
     # The device pushes every change; a ping keeps the TCP session alive and
-    # "state ?" asks for the full state when the host starts.
+    # "state ?" asks for the full state when the host starts ("info ?": preset names).
     custom += action("Ping", cmd("ping") + '<execute_on_schedule period_ms="60000"/>')
-    custom += action("RefreshState", cmd("state ?") + '<execute_on_schedule period_ms="0"/>')
+    refresh = cmd("state ?", "", "info ?") if p["bridge"] else cmd("state ?")
+    custom += action("RefreshState", refresh + '<execute_on_schedule period_ms="0"/>')
+    if p["bridge"]:
+        # Preset names can be changed in the Octavio app at any time.
+        custom += action("RefreshPresetNames", cmd("info ?") + '<execute_on_schedule period_ms="60000"/>')
     if p["bridge"]:
         custom += action(
             "SelectInput",
@@ -176,10 +187,14 @@ def profile(p: dict) -> str:
         f"Octavio {p['model']}: two-way IP control over TCP port 23 (line-based text protocol). "
         "The device pushes every state change, including changes made with the Octavio app. "
         "Profile provided as is by Octavio. Not affiliated with or endorsed by Savant Systems, Inc. "
-        f"Version {RPM_XML_VERSION}: initial profile."
+        "Version 1.0: initial profile. Version 1.1: preset name states."
     )
     if p["bridge"]:
-        notes += " Presets: SelectPreset1..3 or SelectPreset (1-3); names are set in the Octavio app."
+        notes += (
+            " Presets: SelectPreset1..3 or SelectPreset (1-3). CurrentPreset reads 1, 2, 3, or custom when the"
+            " settings were changed after selecting a preset. The names given in the Octavio app are in the"
+            " Preset1Name..Preset3Name states, read again every minute."
+        )
 
     xml = (
         '<component xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '

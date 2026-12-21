@@ -2,7 +2,7 @@
 Test harness: loads Octavio.qplug under Lua 5.3 with a stand-in for the Q-SYS
 runtime (TcpSocket, Timer, Controls, Properties), connected to a real device.
 
-  lua5.3 test/harness.lua <device-ip>
+  lua5.3 test/harness.lua <device-ip>     (OCTAVIO_PASSWORD=... if a password is set)
 ]]
 
 local socket = require("socket")
@@ -11,7 +11,7 @@ local now = socket.gettime
 
 -- Design time, for both models.
 local function props(model)
-  return { Model = { Value = model }, Token = { Value = "" }, ["Debug Print"] = { Value = "None" } }
+  return { Model = { Value = model }, Password = { Value = os.getenv("OCTAVIO_PASSWORD") or "" }, ["Debug Print"] = { Value = "None" } }
 end
 local src = assert(io.open("Octavio.qplug")):read("a")
 assert(load(src, "Octavio.qplug"))() -- defines the design-time functions (Controls is nil)
@@ -123,6 +123,8 @@ assert(load(src, "Octavio.qplug"))() -- runtime section (Controls present)
 pump(2)
 show("connected")
 print("   preset choices: " .. table.concat(Controls.Preset.Choices, ", "))
+print("   preset buttons: " .. tostring(Controls["PresetSelect 1"].Legend) .. ", "
+  .. tostring(Controls["PresetSelect 2"].Legend) .. ", " .. tostring(Controls["PresetSelect 3"].Legend))
 local volume0 = Controls.Volume.Value
 user("Volume", "Value", 30); show("Volume 30")
 user("VolumeUp", "Value", 1); Controls.VolumeUp.Value = 0; Controls.VolumeUp.EventHandler(Controls.VolumeUp); pump(1); show("VolumeUp press/release")
