@@ -10,7 +10,7 @@ dead link.
 Written from the public DriverWorks API reference; no Snap One sample code.
 ]]
 
-DRIVER_VERSION = "1.0.0"
+DRIVER_VERSION = "1.1.0"
 
 PROXY = 5001
 NET = 6001
@@ -23,6 +23,26 @@ SOURCE_TO_INPUT = {}
 for id, name in pairs(INPUT_TO_SOURCE) do SOURCE_TO_INPUT[name] = id end
 SOURCE_NAMES = { spdif = "Optical", aux1 = "RCA 1", aux2 = "RCA 2", usbc = "USB-C", stream = "Streaming" }
 CUSTOM_PRESET_NAME = "Modified settings"
+
+-- Device settings shown as properties (driver.xml); hidden until the device
+-- reports the key, so older device services show none of them.
+PRESET_CHOICES = { none = "None", ["1"] = "Preset 1", ["2"] = "Preset 2", ["3"] = "Preset 3" }
+PRESET_PROPERTIES = {
+  boot_preset = "Preset at Startup",
+  auto_preset_spdif = "Preset for Optical",
+  auto_preset_aux1 = "Preset for RCA 1",
+  auto_preset_aux2 = "Preset for RCA 2",
+  auto_preset_usbc = "Preset for USB-C",
+  auto_preset_stream = "Preset for Streaming",
+}
+STARTUP_LAST = "Previous volume"
+STARTUP_FIXED = "Fixed level"
+STARTUP_LIMIT = "Range set in the Octavio app" -- read-only state of the device
+ALGORITHMS = { ircam = "StereoToSpatial by IRCAM", thx = "THX Spatial Audio" }
+INPUT_FORMATS = { none = "No signal", pcm = "PCM", ac3 = "AC-3 multichannel", ac3_stereo = "AC-3 stereo" }
+PLAYBACK_ACTIONS = { ["Play"] = "play", ["Pause"] = "pause", ["Play/Pause"] = "toggle", ["Next"] = "next", ["Previous"] = "previous" }
+SETTING_KEYS = { "max_volume", "power_on_volume", "spatial_algorithm", "thx_available", "input_format",
+  "boot_preset", "auto_preset_spdif", "auto_preset_aux1", "auto_preset_aux2", "auto_preset_usbc", "auto_preset_stream" }
 
 RAMP_MS = 250       -- held volume key: one step every RAMP_MS
 PING_MS = 20000     -- heartbeat
@@ -76,6 +96,18 @@ end
 
 function set_variable(name, value)
   if value ~= nil then C4:SetVariable(name, tostring(value)) end
+end
+
+function reverse(t)
+  local r = {}
+  for k, v in pairs(t) do r[v] = k end
+  return r
+end
+
+function show_property(name, value)
+  if Properties[name] == nil then return end -- not in this product's driver.xml
+  C4:SetPropertyAttribs(name, value ~= nil and 0 or 1)
+  if value ~= nil then C4:UpdateProperty(name, tostring(value)) end
 end
 
 -- Connection ------------------------------------------------------------------
@@ -182,6 +214,7 @@ function handle_line(line)
     if string.find(value, "^unauthorized") then
       C4:UpdateProperty("Connection Status", "Wrong or missing password")
     end
+    sync_settings() -- a refused setting (e.g. in standby) shows the device value again
     return
   end
   if key == "info" then
@@ -212,7 +245,11 @@ function preset_name(value)
 end
 
 function apply_state(key, value, previous)
-  if value == "unknown" then return end
+  if value == "unknown" then
+    -- No now-playing information: clear it; any other key keeps its last value.
+    if key == "media_title" or key == "media_artist" then set_variable(string.upper(key), "") end
+    return
+  end
   if key == "power" then
     notify(value == "on" and "ON" or "OFF", {})
     set_variable("POWER", value == "on")
@@ -243,8 +280,42 @@ function apply_state(key, value, previous)
     set_variable("MEDIA_TITLE", value)
   elseif key == "media_artist" then
     set_variable("MEDIA_ARTIST", value)
+  elseif key == "playback" then
+    set_variable("PLAYBACK", value)
+  elseif key == "input_format" then
+    set_variable("INPUT_FORMAT", value)
+    set_variable("INPUT_FORMAT_NAME", INPUT_FORMATS[value] or value)
+    show_property("Optical Input Format", INPUT_FORMATS[value] or value)
+  elseif key == "max_volume" then
+    show_property("Maximum Volume", value)
+  elseif key == "power_on_volume" then
+    local fixed = tonumber(value) ~= nil
+    local last = value == "last"
+    show_property("Volume at Startup", fixed and STARTUP_FIXED or (last and STARTUP_LAST or STARTUP_LIMIT))
+    show_property("Startup Volume Level", fixed and value or (last and Properties["Startup Volume Level"] or nil))
+  elseif PRESET_PROPERTIES[key] then
+    show_property(PRESET_PROPERTIES[key], PRESET_CHOICES[value] or value)
+  elseif key == "spatial_algorithm" or key == "thx_available" then
+    set_variable("SPATIAL_ALGORITHM", gState.spatial_algorithm)
+    set_variable("THX_AVAILABLE", gState.thx_available == "yes")
+    show_property("THX Available", gState.thx_available == "yes" and "Yes" or "No")
+    -- THX is refused by the device where it is not enabled (thx_available "no").
+    show_property("Spatial Algorithm", ALGORITHMS[gState.spatial_algorithm])
   end
 end
+
+function sync_settings()
+  for _, key in ipairs(SETTING_KEYS) do
+    if gState[key] then apply_state(key, gState[key], gState[key]) end
+  end
+end
+
+-- Sends a setting only if it differs from the device, so property updates never loop.
+function write_setting(key, value)
+  if value == nil or value == "" or gState[key] == value then return end
+  send(key .. " " .. value)
+end
+
 
 function announce_all()
   for key, value in pairs(gState) do apply_state(key, value, value) end
@@ -288,6 +359,14 @@ function ReceivedFromProxy(idBinding, strCommand, tParams)
   elseif strCommand == "SET_INPUT" then
     local source = INPUT_TO_SOURCE[tonumber(tParams.INPUT)]
     if source then send("source " .. source) end
+  elseif strCommand == "PLAY" or strCommand == "PAUSE" then
+    send("playback " .. string.lower(strCommand))
+  elseif strCommand == "PLAYPAUSE" then
+    send("playback toggle")
+  elseif strCommand == "SKIP_FWD" then
+    send("playback next")
+  elseif strCommand == "SKIP_REV" then
+    send("playback previous")
   elseif strCommand == "SET_SURROUND_MODE" then
     local mode = tParams.SURROUND_MODE
     if mode == "1" or mode == "2" or mode == "3" then send("preset " .. mode) end
@@ -321,6 +400,15 @@ function ExecuteCommand(strCommand, tParams)
     if preset == "1" or preset == "2" or preset == "3" then send("preset " .. preset) end
     return
   end
+  if strCommand == "Playback" then
+    local action = PLAYBACK_ACTIONS[tParams["Action"] or ""]
+    if action then send("playback " .. action) end
+    return
+  end
+  if strCommand == "Set Spatial Algorithm" then
+    write_setting("spatial_algorithm", reverse(ALGORITHMS)[tParams["Algorithm"] or ""])
+    return
+  end
   local key = SWITCH_COMMANDS[strCommand]
   if key then
     local state = string.lower(tParams["State"] or "")
@@ -331,11 +419,12 @@ end
 -- Lifecycle -------------------------------------------------------------------
 
 function OnDriverInit(strDIT)
-  for _, name in ipairs({ "POWER", "MUTE", "NIGHT", "LOUDNESS", "SPATIAL", "ROOM_EQ" }) do
+  for _, name in ipairs({ "POWER", "MUTE", "NIGHT", "LOUDNESS", "SPATIAL", "ROOM_EQ", "THX_AVAILABLE" }) do
     C4:AddVariable(name, "0", "BOOL")
   end
   C4:AddVariable("VOLUME", "0", "INT")
-  for _, name in ipairs({ "SOURCE", "SOURCE_NAME", "PRESET", "PRESET_NAME", "MEDIA_TITLE", "MEDIA_ARTIST" }) do
+  for _, name in ipairs({ "SOURCE", "SOURCE_NAME", "PRESET", "PRESET_NAME", "MEDIA_TITLE", "MEDIA_ARTIST",
+    "PLAYBACK", "INPUT_FORMAT", "INPUT_FORMAT_NAME", "SPATIAL_ALGORITHM" }) do
     C4:AddVariable(name, "", "STRING")
   end
 end
@@ -343,6 +432,11 @@ end
 function OnDriverLateInit(strDIT)
   C4:UpdateProperty("Driver Version", DRIVER_VERSION)
   gDebug = Properties["Debug Mode"] == "On"
+  for _, name in pairs(PRESET_PROPERTIES) do show_property(name, nil) end
+  for _, name in ipairs({ "Maximum Volume", "Volume at Startup", "Startup Volume Level", "Spatial Algorithm",
+    "THX Available", "Optical Input Format" }) do
+    show_property(name, nil)
+  end
   connect()
 end
 
@@ -359,5 +453,22 @@ function OnPropertyChanged(strProperty)
   elseif strProperty == "Password" and gOnline then
     C4:NetDisconnect(NET, PORT)
     OnConnectionStatusChanged(NET, PORT, "OFFLINE")
+  elseif strProperty == "Maximum Volume" then
+    write_setting("max_volume", Properties[strProperty])
+  elseif strProperty == "Volume at Startup" or strProperty == "Startup Volume Level" then
+    local mode = Properties["Volume at Startup"]
+    if mode == STARTUP_LAST then
+      write_setting("power_on_volume", "last")
+    elseif mode == STARTUP_FIXED then
+      write_setting("power_on_volume", Properties["Startup Volume Level"])
+    elseif gState.power_on_volume ~= "limit" then
+      sync_settings() -- the range is set in the Octavio app only
+    end
+  elseif strProperty == "Spatial Algorithm" then
+    write_setting("spatial_algorithm", reverse(ALGORITHMS)[Properties[strProperty]])
+  else
+    for key, name in pairs(PRESET_PROPERTIES) do
+      if name == strProperty then write_setting(key, reverse(PRESET_CHOICES)[Properties[strProperty]]) end
+    end
   end
 end

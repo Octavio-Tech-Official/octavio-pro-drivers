@@ -102,6 +102,8 @@ Keys added in API 1.1:
 | `room_eq` | `on`, `off`, `toggle` | `on`, `off` | room correction measured by the Octavio app |
 | `health` | — | `ok`, `fault` | read-only; `fault` while an internal subsystem does not answer |
 | `udp_push` | `<ipv4>:<port>`, `off` | same | UDP copies of state changes, see 8.6 |
+| `spatial_algorithm` | `ircam`, `thx` | same | spatial engine of the active preset (API 1.3), see below |
+| `thx_available` | — | `yes`, `no` | read-only; `thx` can be selected only when `yes` (API 1.3) |
 
 Writing a read-only key returns a `read_only` error.
 
@@ -133,8 +135,8 @@ the Octavio app, one of: `movie`, `music`, `television`, `popcorn`,
 
 **Persistence.** Settings changed through this interface are saved exactly
 as when they are changed from the Octavio app, and survive a power cycle.
-`spatial` is saved into the active preset, which stays active: selecting
-that preset later restores it. `night`, `loudness`, `room_eq`, `boot_preset`,
+`spatial` and `spatial_algorithm` are saved into the active preset, which
+stays active: selecting that preset later restores them. `night`, `loudness`, `room_eq`, `boot_preset`,
 `auto_preset_*`, `max_volume` and `power_on_volume` are device-wide
 settings. Selecting a preset loads its stored settings (for example its
 `spatial` value) and does not modify it.
@@ -150,6 +152,13 @@ except `media_service`).
 received: `pcm`, `ac3` (multichannel), `ac3_stereo`, or `none` when no
 signal is present. Other inputs and streaming always read `pcm` while
 playing, `none` otherwise.
+
+**Spatial algorithm.** `ircam` is StereoToSpatial by IRCAM, available on
+every Harmony Bridge; `thx` is THX Spatial Audio, available only where
+`thx_available` reads `yes` (otherwise it is refused with `unavailable`).
+Show the choice to the user only in that case. Switching reloads the
+audio engine: the command answers after a few seconds, during which sound
+is briefly interrupted.
 
 **Automatic presets.** Each preset can be tied to at most one source and
 each source to at most one preset. Setting `auto_preset_aux1 1` therefore
@@ -311,7 +320,7 @@ Success, HTTP 200, with the resulting state:
 | 404 | `not_found` | unknown endpoint |
 | 409 | `standby` | device in standby; send `power on` first |
 | 502 | `failed` | the device did not accept or confirm the command |
-| 503 | `unavailable` | the function is temporarily unavailable (device starting, internal link down, too many clients) |
+| 503 | `unavailable` | the function is unavailable: device starting, internal link down, too many clients, or not enabled on this device |
 | 504 | `failed` | command timed out |
 
 `code` values are stable and are the field to test; `message` is
@@ -473,7 +482,7 @@ LAN, not against an attacker able to capture network traffic.
 ## 7. Versioning and compatibility
 
 - The major version is in the URL (`/v1`) and in the mDNS TXT record
-  (`api=1`). The full version (`1.1`) is reported by `info`.
+  (`api=1`). The full version (`1.3`) is reported by `info`.
 - Version 1 evolves **append-only**: new keys, new values, new
   endpoints and new `info` fields may be added; an existing key never
   changes meaning, an existing value is never removed or renamed, an
@@ -614,6 +623,10 @@ Dedicated two-way drivers are available
 - **Crestron**: a SIMPL+ module for SIMPL Windows programs.
 - **Q-SYS**: `Octavio.qplug`.
 
+Each of them also covers the playback controls and the settings: maximum
+volume, volume at startup, preset at startup, preset per input, optical
+input format and spatial algorithm.
+
 With a generic TCP command driver instead:
 
 - Address: the Bridge's IP; port `23`; protocol TCP.
@@ -646,8 +659,10 @@ nc 192.168.1.50 23
 Install the **Octavio driver**
 (<https://github.com/Octavio-Tech-Official/octavio-unfolded-circle>) as a custom
 integration. It discovers the device and provides a media player (with
-input and preset on the Bridge), preset buttons, switches, and simple
-commands (`PRESET_1`…, `NIGHT_MODE_TOGGLE`…) to map to physical buttons.
+input and preset on the Bridge), preset buttons, switches, the settings
+(maximum volume, volume at startup, preset at startup and per input,
+optical input format, spatial algorithm), and simple commands
+(`PRESET_1`…, `NIGHT_MODE_TOGGLE`…) to map to physical buttons.
 
 ### 8.6 UDP copies of state changes
 
@@ -688,3 +703,4 @@ and Virtual HTTP Input).
 |---|---|---|
 | 1.0 | 1.0 | First publication: power, volume, mute, source, preset, spatial, night, loudness; HTTP, WebSocket, text TCP; mDNS discovery; optional token. |
 | 1.1 | 1.1 | StreamG2 support (`model` `streamg2`, reduced key set); preset icons in `info`; playback, now-playing metadata (`media_*`), `input_format`, `max_volume`, `power_on_volume`, `boot_preset`, `auto_preset_*`, `room_eq`, `health`, `udp_push`; error `read_only`. |
+| 1.3 | 1.3 | `spatial_algorithm` and `thx_available`. |

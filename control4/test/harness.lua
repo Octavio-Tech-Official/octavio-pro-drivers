@@ -2,7 +2,7 @@
 Test harness: runs src/driver.lua under Lua 5.1 with a stand-in for the
 Control4 API, connected to a real device over TCP.
 
-  lua5.1 test/harness.lua <device-ip>     (OCTAVIO_PASSWORD=... if a password is set)
+  lua5.1 test/harness.lua <device-ip> [port]     (OCTAVIO_PASSWORD=... if a password is set)
 
 Prints what the driver sends to the proxy, so a run against a Bridge shows
 the full command → device → feedback loop. Not part of the .c4z.
@@ -10,11 +10,18 @@ the full command → device → feedback loop. Not part of the .c4z.
 
 local socket = require("socket")
 local HOST = arg[1] or "192.168.1.50"
+local TCP_PORT = tonumber(arg[2]) -- default: the driver's port (23)
 
 local timers = {}
 local sock
 local proxyLog = {}
-Properties = { ["Password"] = os.getenv("OCTAVIO_PASSWORD") or "", ["Debug Mode"] = "Off" }
+Properties = { ["Password"] = os.getenv("OCTAVIO_PASSWORD") or "", ["Debug Mode"] = "Off",
+  -- Bridge settings with their driver.xml defaults
+  ["Maximum Volume"] = "100", ["Volume at Startup"] = "Previous volume", ["Startup Volume Level"] = "30",
+  ["Preset at Startup"] = "None", ["Preset for Optical"] = "None", ["Preset for RCA 1"] = "None",
+  ["Preset for RCA 2"] = "None", ["Preset for USB-C"] = "None", ["Preset for Streaming"] = "None",
+  ["Spatial Algorithm"] = "StereoToSpatial by IRCAM", ["THX Available"] = "", ["Optical Input Format"] = "" }
+local hidden = {}
 local variables = {}
 
 local function now() return math.floor(socket.gettime() * 1000) end
@@ -42,7 +49,7 @@ function C4:GetBindingAddress(id) return HOST end
 function C4:NetConnect(id, port)
   sock = assert(socket.tcp())
   sock:settimeout(2)
-  local ok, err = sock:connect(HOST, port)
+  local ok, err = sock:connect(HOST, TCP_PORT or port)
   if not ok then
     sock = nil
     OnConnectionStatusChanged(id, port, "OFFLINE")
@@ -55,6 +62,7 @@ function C4:NetDisconnect(id, port)
   if sock then sock:close() sock = nil end
 end
 function C4:UpdateProperty(name, value) Properties[name] = value end
+function C4:SetPropertyAttribs(name, attrib) hidden[name] = attrib == 1 end
 function C4:FireEvent(name) print("EVENT " .. name) end
 function C4:AddVariable(name, value, kind) variables[name] = value end
 function C4:SetVariable(name, value) variables[name] = value end
@@ -113,6 +121,51 @@ step("SET_SURROUND_MODE 1", function() ReceivedFromProxy(5001, "SET_SURROUND_MOD
 step("Select Preset 2", function() ExecuteCommand("Select Preset", { Preset = "2" }) end)
 step("Set Night Mode Toggle", function() ExecuteCommand("Set Night Mode", { State = "Toggle" }) end)
 step("Set Night Mode Off", function() ExecuteCommand("Set Night Mode", { State = "Off" }) end)
+local function setting(name)
+  return name .. "=" .. tostring(Properties[name]) .. (hidden[name] and " (hidden)" or "")
+end
+local function show_settings()
+  print("   " .. table.concat({ setting("Maximum Volume"), setting("Volume at Startup"),
+    setting("Startup Volume Level"), setting("Preset at Startup"), setting("Preset for Optical"),
+    setting("Preset for Streaming"), setting("Spatial Algorithm"), setting("THX Available"), setting("Optical Input Format") }, " | "))
+  print("   vars: PLAYBACK=" .. tostring(variables["PLAYBACK"]) .. " MEDIA_TITLE=" .. tostring(variables["MEDIA_TITLE"])
+    .. " MEDIA_ARTIST=" .. tostring(variables["MEDIA_ARTIST"]) .. " INPUT_FORMAT=" .. tostring(variables["INPUT_FORMAT"])
+    .. " INPUT_FORMAT_NAME=" .. tostring(variables["INPUT_FORMAT_NAME"]) .. " SPATIAL_ALGORITHM="
+    .. tostring(variables["SPATIAL_ALGORITHM"]) .. " THX_AVAILABLE=" .. tostring(variables["THX_AVAILABLE"]))
+end
+-- Composer edits a property: Properties holds the new value, then OnPropertyChanged.
+local function set_property(name, value)
+  Properties[name] = value
+  OnPropertyChanged(name)
+end
+show_settings()
+step("Playback Pause", function() ExecuteCommand("Playback", { Action = "Pause" }) end)
+print("   PLAYBACK=" .. tostring(variables["PLAYBACK"]))
+step("Playback Play/Pause", function() ExecuteCommand("Playback", { Action = "Play/Pause" }) end)
+print("   PLAYBACK=" .. tostring(variables["PLAYBACK"]))
+step("proxy SKIP_FWD", function() ReceivedFromProxy(5001, "SKIP_FWD", {}) end)
+step("Maximum Volume 80", function() set_property("Maximum Volume", "80") end)
+show_settings()
+step("Startup: Fixed level 25", function()
+  Properties["Startup Volume Level"] = "25"
+  set_property("Volume at Startup", "Fixed level")
+end)
+show_settings()
+step("Startup: Previous volume", function() set_property("Volume at Startup", "Previous volume") end)
+step("Preset at Startup: Preset 1", function() set_property("Preset at Startup", "Preset 1") end)
+step("Preset for Optical: Preset 2", function() set_property("Preset for Optical", "Preset 2") end)
+show_settings()
+step("Set Spatial Algorithm THX", function()
+  ExecuteCommand("Set Spatial Algorithm", { Algorithm = "THX Spatial Audio" })
+end, 8000)
+show_settings()
+step("Spatial Algorithm property: IRCAM", function() set_property("Spatial Algorithm", "StereoToSpatial by IRCAM") end, 8000)
+step("restore settings", function()
+  set_property("Maximum Volume", "100")
+  set_property("Preset at Startup", "None")
+  set_property("Preset for Optical", "None")
+end)
+show_settings()
 step("SET_INPUT 3001 (RCA 1)", function() ReceivedFromProxy(5001, "SET_INPUT", { INPUT = "3001", OUTPUT = "4000" }) end, 2500)
 step("SET_INPUT 3002 (RCA 2)", function() ReceivedFromProxy(5001, "SET_INPUT", { INPUT = "3002", OUTPUT = "4000" }) end, 2500)
 step("restore volume " .. tostring(volume0), function()

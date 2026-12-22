@@ -8,7 +8,7 @@ commands in the same form ending with CR. See PROTOCOL.md of the product.
 Provided as is by Octavio. Not affiliated with or endorsed by Crestron.
 */
 
-#SYMBOL_NAME "Octavio Bridge-StreamG2 IP v1.1"
+#SYMBOL_NAME "Octavio Bridge-StreamG2 IP v1.2"
 #CATEGORY "28" // Receiver/Processor
 #DEFAULT_VOLATILE
 #ENABLE_STACK_CHECKING
@@ -32,6 +32,15 @@ Preset_Name$ and Preset_1..3_Name$ follow the names set in the Octavio app
 (read again every minute). Preset_Name$ reads "Modified settings" and
 Preset_Fb 0 when the settings were changed after selecting a preset.
 All feedback follows changes made with the Octavio app or other systems.
+
+Settings, all 0-100 or 0-3: Max_Volume_Set, Power_On_Volume_Set (fixed
+volume on startup), Power_On_Volume_Last (start at the volume before
+standby). Bridge: Boot_Preset_Set and Auto_Preset_<input>_Set (0 none,
+1-3 preset tied to that input; each preset is tied to one input at most).
+Input_Format_Fb: 0 no signal, 1 PCM, 2 AC-3 multichannel, 3 AC-3 stereo.
+Spatial_THX selects THX Spatial Audio, Spatial_IRCAM StereoToSpatial by
+IRCAM. THX works only where THX_Available_Fb is high; the product refuses
+it otherwise. Switching interrupts the sound for a few seconds.
 #HELP_END
 
 // Inputs -----------------------------------------------------------------------
@@ -43,8 +52,13 @@ DIGITAL_INPUT Mute_On, Mute_Off, Mute_Toggle;
 DIGITAL_INPUT Input_Optical, Input_RCA1, Input_RCA2, Input_USBC;
 DIGITAL_INPUT Preset_1, Preset_2, Preset_3;
 DIGITAL_INPUT Night_On, Night_Off, Loudness_On, Loudness_Off, Spatial_On, Spatial_Off;
+DIGITAL_INPUT Room_EQ_On, Room_EQ_Off, Spatial_IRCAM, Spatial_THX;
 DIGITAL_INPUT Play_Pause, Next_Track, Previous_Track;
+DIGITAL_INPUT Power_On_Volume_Last;
 ANALOG_INPUT Volume_Set;
+ANALOG_INPUT Max_Volume_Set, Power_On_Volume_Set, Boot_Preset_Set;
+ANALOG_INPUT Auto_Preset_Optical_Set, Auto_Preset_RCA1_Set, Auto_Preset_RCA2_Set;
+ANALOG_INPUT Auto_Preset_USBC_Set, Auto_Preset_Streaming_Set;
 
 // Outputs ----------------------------------------------------------------------
 
@@ -52,8 +66,14 @@ DIGITAL_OUTPUT Connected_Fb, Power_On_Fb, Mute_On_Fb, Playing_Fb;
 DIGITAL_OUTPUT Input_Optical_Fb, Input_RCA1_Fb, Input_RCA2_Fb, Input_USBC_Fb, Input_Streaming_Fb;
 DIGITAL_OUTPUT Preset_1_Fb, Preset_2_Fb, Preset_3_Fb;
 DIGITAL_OUTPUT Night_On_Fb, Loudness_On_Fb, Spatial_On_Fb;
+DIGITAL_OUTPUT Room_EQ_On_Fb, Spatial_IRCAM_Fb, Spatial_THX_Fb, THX_Available_Fb;
+DIGITAL_OUTPUT Power_On_Volume_Last_Fb;
 ANALOG_OUTPUT Volume_Fb, Volume_Percent_Fb, Preset_Fb;
+ANALOG_OUTPUT Max_Volume_Fb, Power_On_Volume_Fb, Boot_Preset_Fb;
+ANALOG_OUTPUT Auto_Preset_Optical_Fb, Auto_Preset_RCA1_Fb, Auto_Preset_RCA2_Fb;
+ANALOG_OUTPUT Auto_Preset_USBC_Fb, Auto_Preset_Streaming_Fb, Input_Format_Fb;
 STRING_OUTPUT Input_Name$, Preset_Name$, Preset_1_Name$, Preset_2_Name$, Preset_3_Name$;
+STRING_OUTPUT Input_Format$;
 STRING_OUTPUT Title$, Artist$, Status$;
 
 // Parameters -------------------------------------------------------------------
@@ -130,6 +150,20 @@ Function SetInput(STRING value)
     else Input_Name$ = "Streaming";
 }
 
+Function SendPresetOrNone(STRING key, INTEGER level)
+{
+    if (level = 0) SendCommand(key + " none");
+    else if (level <= 3) SendCommand(key + " " + ItoA(level));
+}
+
+Function SetInputFormat(STRING value)
+{
+    if (value = "pcm") { Input_Format_Fb = 1; Input_Format$ = "PCM"; }
+    else if (value = "ac3") { Input_Format_Fb = 2; Input_Format$ = "AC-3 multichannel"; }
+    else if (value = "ac3_stereo") { Input_Format_Fb = 3; Input_Format$ = "AC-3 stereo"; }
+    else { Input_Format_Fb = 0; Input_Format$ = "No signal"; }
+}
+
 Function HandleInfo(STRING value)
 {
     INTEGER n;
@@ -160,7 +194,12 @@ Function HandleLine(STRING rxLine)
         key = Left(rxLine, pos - 1);
         value = Mid(rxLine, pos + 1, Len(rxLine) - pos);
 
-        if (value = "unknown") key = "";
+        // No title or artist from the streaming service reads "unknown".
+        if (value = "unknown")
+        {
+            if (key = "media_title" || key = "media_artist") value = "";
+            else key = "";
+        }
         if (key = "power") Power_On_Fb = (value = "on");
         else if (key = "volume")
         {
@@ -187,6 +226,27 @@ Function HandleLine(STRING rxLine)
         else if (key = "playback") Playing_Fb = (value = "playing");
         else if (key = "media_title") Title$ = value;
         else if (key = "media_artist") Artist$ = value;
+        else if (key = "room_eq") Room_EQ_On_Fb = (value = "on");
+        else if (key = "max_volume") Max_Volume_Fb = AtoI(value);
+        else if (key = "power_on_volume")
+        {
+            // "last", "limit" (range set in the Octavio app) or a fixed volume
+            Power_On_Volume_Last_Fb = (value = "last");
+            if (value <> "last" && value <> "limit") Power_On_Volume_Fb = AtoI(value);
+        }
+        else if (key = "boot_preset") Boot_Preset_Fb = AtoI(value); // "none" gives 0
+        else if (key = "auto_preset_spdif") Auto_Preset_Optical_Fb = AtoI(value);
+        else if (key = "auto_preset_aux1") Auto_Preset_RCA1_Fb = AtoI(value);
+        else if (key = "auto_preset_aux2") Auto_Preset_RCA2_Fb = AtoI(value);
+        else if (key = "auto_preset_usbc") Auto_Preset_USBC_Fb = AtoI(value);
+        else if (key = "auto_preset_stream") Auto_Preset_Streaming_Fb = AtoI(value);
+        else if (key = "input_format") SetInputFormat(value);
+        else if (key = "spatial_algorithm")
+        {
+            Spatial_IRCAM_Fb = (value = "ircam");
+            Spatial_THX_Fb = (value = "thx");
+        }
+        else if (key = "thx_available") THX_Available_Fb = (value = "yes");
         else if (key = "info") HandleInfo(value);
         else if (key = "error")
         {
@@ -309,9 +369,33 @@ PUSH Loudness_Off { SendCommand("loudness off"); }
 PUSH Spatial_On { SendCommand("spatial on"); }
 PUSH Spatial_Off { SendCommand("spatial off"); }
 
+PUSH Room_EQ_On { SendCommand("room_eq on"); }
+PUSH Room_EQ_Off { SendCommand("room_eq off"); }
+PUSH Spatial_IRCAM { SendCommand("spatial_algorithm ircam"); }
+PUSH Spatial_THX { SendCommand("spatial_algorithm thx"); }
+
 PUSH Play_Pause { SendCommand("playback toggle"); }
 PUSH Next_Track { SendCommand("playback next"); }
 PUSH Previous_Track { SendCommand("playback previous"); }
+
+PUSH Power_On_Volume_Last { SendCommand("power_on_volume last"); }
+
+CHANGE Max_Volume_Set
+{
+    if (Max_Volume_Set <= 100) SendCommand("max_volume " + ItoA(Max_Volume_Set));
+}
+
+CHANGE Power_On_Volume_Set
+{
+    if (Power_On_Volume_Set <= 100) SendCommand("power_on_volume " + ItoA(Power_On_Volume_Set));
+}
+
+CHANGE Boot_Preset_Set { SendPresetOrNone("boot_preset", Boot_Preset_Set); }
+CHANGE Auto_Preset_Optical_Set { SendPresetOrNone("auto_preset_spdif", Auto_Preset_Optical_Set); }
+CHANGE Auto_Preset_RCA1_Set { SendPresetOrNone("auto_preset_aux1", Auto_Preset_RCA1_Set); }
+CHANGE Auto_Preset_RCA2_Set { SendPresetOrNone("auto_preset_aux2", Auto_Preset_RCA2_Set); }
+CHANGE Auto_Preset_USBC_Set { SendPresetOrNone("auto_preset_usbc", Auto_Preset_USBC_Set); }
+CHANGE Auto_Preset_Streaming_Set { SendPresetOrNone("auto_preset_stream", Auto_Preset_Streaming_Set); }
 
 // Main -------------------------------------------------------------------------
 

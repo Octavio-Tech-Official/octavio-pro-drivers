@@ -22,6 +22,19 @@ property.</li>
 <h2>Features</h2>
 <ul>
 <li>Power on and standby, volume (discrete, up/down, held keys), mute.</li>
+<li>Streaming playback: programming command Playback (Play/Pause, Play, Pause,
+Next, Previous), PLAYBACK variable (playing, paused, stopped). Refused by the
+product on a physical input.</li>
+<li>Settings as properties: Maximum Volume, Volume at Startup (Previous volume
+or Fixed level, with Startup Volume Level) and, on the Bridge, Preset at
+Startup and Preset for each input (a preset is tied to one input at most),
+Spatial Algorithm, and the read-only THX Available and Optical Input Format.
+They appear once the product reports them (device service 1.1 or later; 1.3
+for the spatial algorithm).</li>
+<li>Spatial algorithm: StereoToSpatial by IRCAM or THX Spatial Audio (property,
+or the Set Spatial Algorithm command). THX Spatial Audio works only on products
+where THX is enabled (THX Available = Yes); the product refuses it otherwise.
+Switching interrupts the sound for a few seconds.</li>
 <li>Bridge: input selection, and the three presets as surround modes
 "Preset 1" to "Preset 3". Control4 reads surround mode names from the driver
 file only and cannot rename them afterwards, so the Navigator shows these
@@ -29,9 +42,13 @@ numbers. The names given in the Octavio app appear in the <b>Preset 1/2/3
 Name</b> properties and in the PRESET_NAME variable; they are read again
 every minute, so a preset renamed in the app is picked up.</li>
 <li>Bridge programming commands: Select Preset, Set Night Mode, Set Loudness,
-Set Spatial Mode, Set Room Calibration (On, Off, Toggle).</li>
+Set Spatial Mode, Set Room Calibration (On, Off, Toggle), Set Spatial
+Algorithm.</li>
 <li>Variables: POWER, VOLUME, MUTE, SOURCE, SOURCE_NAME, PRESET, PRESET_NAME,
-NIGHT, LOUDNESS, SPATIAL, ROOM_EQ, MEDIA_TITLE, MEDIA_ARTIST.</li>
+NIGHT, LOUDNESS, SPATIAL, ROOM_EQ, MEDIA_TITLE, MEDIA_ARTIST, PLAYBACK,
+INPUT_FORMAT (none, pcm, ac3, ac3_stereo), INPUT_FORMAT_NAME (No signal, PCM,
+AC-3 multichannel, AC-3 stereo), SPATIAL_ALGORITHM (ircam, thx),
+THX_AVAILABLE.</li>
 <li>SOURCE and PRESET hold the protocol values, for programming conditions
 (SOURCE: spdif, aux1, aux2, usbc, stream; PRESET: 1, 2, 3, custom).
 SOURCE_NAME and PRESET_NAME hold the names to display (SOURCE_NAME: Optical,

@@ -17,8 +17,20 @@ local PRESET_NAME_GA = '1/2/10'
 local CUSTOM_NAME = 'Modified'  -- "Modified settings" does not fit in 14 characters
 local INFO_SECONDS = 60
 
--- Device key → { status group address, function(text) returning the KNX value }
+local function knx_text(s)
+  local out, n = {}, 0
+  for ch in s:gmatch('[%z\1-\127\194-\244][\128-\191]*') do -- UTF-8 characters
+    n = n + 1
+    if n > 14 then break end
+    out[n] = ch
+  end
+  return table.concat(out)
+end
+
+-- Device key → { status group address, function(text) returning the KNX value },
+-- or a list of them.
 local on = function(v) return v == 'on' end
+local preset_or_none = function(v) return tonumber(v) or 0 end -- 5.010 1-3, 0 = none
 local STATUS = {
   power    = { '1/2/1', function(v) return v == 'on' end },           -- 1.001
   volume   = { '1/2/2', tonumber },                                    -- 5.001 0-100 %
@@ -30,17 +42,30 @@ local STATUS = {
   night    = { '1/2/7', on },                                          -- 1.001
   loudness = { '1/2/8', on },                                          -- 1.001
   spatial  = { '1/2/9', on },                                          -- 1.001
+  room_eq  = { '1/2/11', on },                                         -- 1.001
+  playback = { '1/2/12', function(v) return v == 'playing' end },     -- 1.010 1 = playing
+  media_title = { '1/2/15', function(v)                                -- 16.001 (14 characters)
+    return knx_text(v == 'unknown' and '' or v)
+  end },
+  max_volume = { '1/2/16', tonumber },                                 -- 5.001
+  power_on_volume = {
+    { '1/2/17', tonumber },                                            -- 5.001 fixed volume
+    { '1/2/18', function(v) return v == 'last' end },                  -- 1.001 keep previous volume
+  },
+  boot_preset        = { '1/2/19', preset_or_none },                   -- 5.010
+  auto_preset_spdif  = { '1/2/20', preset_or_none },                   -- 5.010
+  auto_preset_aux1   = { '1/2/21', preset_or_none },                   -- 5.010
+  auto_preset_aux2   = { '1/2/22', preset_or_none },                   -- 5.010
+  auto_preset_usbc   = { '1/2/23', preset_or_none },                   -- 5.010
+  auto_preset_stream = { '1/2/24', preset_or_none },                   -- 5.010
+  input_format = { '1/2/25', function(v)                               -- 5.010
+    return ({ none = 0, pcm = 1, ac3 = 2, ac3_stereo = 3 })[v]
+  end },
+  spatial_algorithm = { '1/2/26', function(v)                          -- 5.010 1 IRCAM, 2 THX
+    return ({ ircam = 1, thx = 2 })[v]
+  end },
+  thx_available = { '1/2/27', function(v) return v == 'yes' end },    -- 1.002
 }
-
-local function knx_text(s)
-  local out, n = {}, 0
-  for ch in s:gmatch('[%z\1-\127\194-\244][\128-\191]*') do -- UTF-8 characters
-    n = n + 1
-    if n > 14 then break end
-    out[n] = ch
-  end
-  return table.concat(out)
-end
 
 local function write_preset_name()
   if not PRESET_NAME_GA or not active_preset then return end
@@ -78,9 +103,11 @@ local line, err = sock:receive('*l') -- splits on LF, drops the CR
 if line then
   local key, value = line:match('^(%S+)%s+(.+)$')
   local s = key and STATUS[key]
-  if s and value ~= 'unknown' then
-    local knx = s[2](value)
-    if knx ~= nil then grp.checkwrite(s[1], knx) end
+  if s and (value ~= 'unknown' or key == 'media_title') then -- unknown title: no title
+    for _, ga in ipairs(type(s[1]) == 'table' and s or { s }) do
+      local knx = ga[2](value)
+      if knx ~= nil then grp.checkwrite(ga[1], knx) end
+    end
     if key == 'preset' then
       active_preset = value
       write_preset_name()

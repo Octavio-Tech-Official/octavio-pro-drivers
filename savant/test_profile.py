@@ -2,7 +2,7 @@
 """Play a Savant profile's actions against a real device and decode the
 replies with its status messages (prefix constant + data / data_map).
 
-    python3 test_profile.py octavio_bridge.xml 192.168.1.50
+    python3 test_profile.py octavio_bridge.xml 192.168.1.50 [port]
 
 This checks the command strings and the status parsing as written in the
 profile; it does not emulate Blueprint itself.
@@ -48,9 +48,10 @@ def command_bytes(action, args):
 
 def main():
     path, host = sys.argv[1], sys.argv[2]
+    port = int(sys.argv[3]) if len(sys.argv) > 3 else 23
     postfix, actions, statuses = load(path)
     state: dict[str, str] = {}
-    sock = socket.create_connection((host, 23), timeout=0.2)
+    sock = socket.create_connection((host, port), timeout=0.2)
     buf = b""
 
     def pump(seconds):
@@ -74,16 +75,21 @@ def main():
                         else:
                             state[plain_state] = value
 
-    def run(name, **args):
+    def run(name, wait=1.2, keys=None, **args):
         for text in command_bytes(actions[name], args):
             sock.sendall(text.encode() + postfix)
-        pump(1.2)
-        print(f"{name:22s} {args or ''} → {dict(sorted(state.items()))}")
+        pump(wait)
+        shown = {k: state.get(k) for k in keys} if keys else dict(sorted(state.items()))
+        print(f"{name:22s} {args or ''} → {shown}")
 
     pump(1.5)
     print("initial state", dict(sorted(state.items())))
     volume = state.get("CurrentVolume", "38")
     run("RefreshState")
+    media = ["CurrentPlayback", "CurrentMediaTitle", "CurrentMediaArtist"]
+    run("Pause", keys=media)  # streaming only: before any input selection
+    run("PlayPause", keys=media)
+    run("NextTrack", keys=media)
     run("SetVolume", VolumeValue=30)
     run("IncreaseVolume")
     run("DecreaseVolume")
@@ -98,6 +104,21 @@ def main():
         run("NightModeOff")
         run("SelectInput", InputName="aux1")
         run("SelectInput", InputName="aux2")
+    settings = ["CurrentMaxVolume", "CurrentPowerOnVolume"]
+    if "SelectPreset1" in actions:
+        settings += ["CurrentBootPreset", "CurrentAutoPresetOptical", "CurrentAutoPresetStreaming"]
+    run("SetMaxVolume", keys=settings, MaxVolume=80)
+    run("SetPowerOnVolume", keys=settings, PowerOnVolume=25)
+    run("SetPowerOnVolume", keys=settings, PowerOnVolume="last")
+    if "SelectPreset1" in actions:
+        run("SetBootPreset", keys=settings, Preset=1)
+        run("SetAutoPresetOptical", keys=settings, Preset=2)
+        run("SetBootPreset", keys=settings, Preset="none")
+        run("SetAutoPresetOptical", keys=settings, Preset="none")
+        algo = ["CurrentSpatialAlgorithm", "ThxAvailable", "CurrentInputFormat"]
+        run("SpatialAlgorithmTHX", wait=8, keys=algo)
+        run("SpatialAlgorithmIRCAM", wait=8, keys=algo)
+    run("SetMaxVolume", keys=settings, MaxVolume=100)
     run("Ping")
     run("SetVolume", VolumeValue=volume)
 

@@ -1,17 +1,18 @@
 // Runs src/octavio.js under Node with a stand-in for the RTI runtime
 // (TCP, Timer, Config, SystemVars, System), connected to a real device.
-//   node test/harness.js <device-ip>
+//   node test/harness.js <device-ip> [port]
 const net = require("net");
 const fs = require("fs");
 const vm = require("vm");
 const host = process.argv[2] || "192.168.1.50";
+const port = Number(process.argv[3]) || 0; // default: the driver's port (23)
 const vars = {};
 const events = [];
 
 class TCP {
   constructor(rx) { this.rx = rx; }
   Open(h, p) {
-    this.sock = net.connect(p, h, () => this.OnConnectFunc && this.OnConnectFunc());
+    this.sock = net.connect(port || p, h, () => this.OnConnectFunc && this.OnConnectFunc());
     this.sock.setEncoding("latin1");
     this.sock.on("data", (d) => this.rx(d));
     this.sock.on("error", () => this.OnConnectFailedFunc && this.OnConnectFailedFunc());
@@ -42,7 +43,31 @@ const show = (label) => console.log(label.padEnd(26), JSON.stringify({
   show("connected");
   console.log("preset names:", vars.Preset1Name, "|", vars.Preset2Name, "|", vars.Preset3Name, "| events", events.join(","));
   const vol0 = vars.Volume;
-  const step = async (label, fn) => { fn(); await wait(1000); show(label); };
+  const step = async (label, fn, ms) => { fn(); await wait(ms || 1000); show(label); };
+  const pick = (...keys) => JSON.stringify(Object.fromEntries(keys.map((k) => [k, vars[k]])));
+  const media = () => console.log("   ", pick("Playing", "Title", "Artist", "Album"));
+  const settings = () => console.log("   ", pick("MaxVolume", "PowerOnVolume", "PowerOnVolumeLast", "BootPreset",
+    "AutoPreset_spdif", "AutoPreset_stream", "InputFormat", "SpatialAlgorithm", "THXActive", "THXAvailable"));
+  media();
+  settings();
+  await step("Playback pause", () => ctx.Playback("pause"));
+  media();
+  await step("Playback toggle", () => ctx.Playback("toggle"));
+  media();
+  await step("SetMaxVolume 80", () => ctx.SetMaxVolume("80"));
+  await step("SetPowerOnVolume 25", () => ctx.SetPowerOnVolume(25));
+  settings();
+  await step("PowerOnVolumePrevious", () => ctx.PowerOnVolumePrevious());
+  await step("SetBootPreset 1", () => ctx.SetBootPreset("1"));
+  await step("SetAutoPreset spdif 2", () => ctx.SetAutoPreset("spdif", "2"));
+  settings();
+  await step("SetSpatialAlgorithm thx", () => ctx.SetSpatialAlgorithm("thx"), 8000);
+  settings();
+  await step("SetSpatialAlgorithm ircam", () => ctx.SetSpatialAlgorithm("ircam"), 8000);
+  await step("restore settings", () => {
+    ctx.SetMaxVolume(100); ctx.SetBootPreset("none"); ctx.SetAutoPreset("spdif", "none");
+  });
+  settings();
   await step("SetVolume 30", () => ctx.SetVolume("30"));
   await step("VolumeUp x3 (held)", () => { ctx.VolumeUp(); ctx.VolumeUp(); ctx.VolumeUp(); });
   await step("VolumeDown", () => ctx.VolumeDown());

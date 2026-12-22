@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<component xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="racepoint_component_profile.xsd" manufacturer="Octavio" model="Bridge" device_class="AV_processor" minimum_component_engine_version="0.0" rpm_xml_version="1.2">
-  <notes>Octavio Bridge: two-way IP control over TCP port 23 (line-based text protocol). The device pushes every state change, including changes made with the Octavio app. Profile provided as is by Octavio. Not affiliated with or endorsed by Savant Systems, Inc. Version 1.0: initial profile. Version 1.1: preset name states. Version 1.2: identifies itself to the product. Presets: SelectPreset1..3 or SelectPreset (1-3). CurrentPreset reads 1, 2, 3, or custom when the settings were changed after selecting a preset. The names given in the Octavio app are in the Preset1Name..Preset3Name states, read again every minute.</notes>
+<component xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="racepoint_component_profile.xsd" manufacturer="Octavio" model="Bridge" device_class="AV_processor" minimum_component_engine_version="0.0" rpm_xml_version="1.3">
+  <notes>Octavio Bridge: two-way IP control over TCP port 23 (line-based text protocol). The device pushes every state change, including changes made with the Octavio app. Profile provided as is by Octavio. Not affiliated with or endorsed by Savant Systems, Inc. Version 1.0: initial profile. Version 1.1: preset name states. Version 1.2: identifies itself to the product. Version 1.3: playback state and now playing (CurrentPlayback, CurrentMediaTitle, CurrentMediaArtist), SetMaxVolume and SetPowerOnVolume with their states. CurrentMediaTitle and CurrentMediaArtist read unknown when the streaming service gives no such information. Presets: SelectPreset1..3 or SelectPreset (1-3). CurrentPreset reads 1, 2, 3, or custom when the settings were changed after selecting a preset. The names given in the Octavio app are in the Preset1Name..Preset3Name states, read again every minute. Preset at power-up and per input: SetBootPreset, SetAutoPresetOptical..SetAutoPresetStreaming (1, 2, 3 or none); a preset is tied to one input at most. CurrentInputFormat: signal on the optical input. Spatial algorithm: SpatialAlgorithmIRCAM, SpatialAlgorithmTHX; THX Spatial Audio works only where ThxAvailable reads YES, the product refuses it otherwise. Switching interrupts the sound for a few seconds.</notes>
   <component_properties>
     <always_repeat_input_selection>true</always_repeat_input_selection>
   </component_properties>
@@ -43,6 +43,11 @@
     <volume_state_variable name="Volume_current" state_center_binding="CurrentVolume" state_center_type="integer" owning_logical_component="Audio_processor" granularity="1" min_value="0" max_value="100">0</volume_state_variable>
     <state_variable name="Mute_current" state_center_binding="CurrentMuteStatus" state_center_type="string" owning_logical_component="Audio_processor">OFF</state_variable>
     <state_variable name="Power_current" state_center_binding="CurrentPowerStatus" state_center_type="string" owning_logical_component="Audio_processor">OFF</state_variable>
+    <state_variable name="Playback_current" state_center_binding="CurrentPlayback" state_center_type="string" owning_logical_component="Audio_processor"/>
+    <state_variable name="MediaTitle_current" state_center_binding="CurrentMediaTitle" state_center_type="string" owning_logical_component="Audio_processor"/>
+    <state_variable name="MediaArtist_current" state_center_binding="CurrentMediaArtist" state_center_type="string" owning_logical_component="Audio_processor"/>
+    <state_variable name="MaxVolume_current" state_center_binding="CurrentMaxVolume" state_center_type="string" owning_logical_component="Audio_processor"/>
+    <state_variable name="PowerOnVolume_current" state_center_binding="CurrentPowerOnVolume" state_center_type="string" owning_logical_component="Audio_processor"/>
     <state_variable name="Input_current" state_center_binding="CurrentInput" state_center_type="string" owning_logical_component="Audio_processor"/>
     <state_variable name="Preset_current" state_center_binding="CurrentPreset" state_center_type="string" owning_logical_component="Audio_processor"/>
     <state_variable name="CurrentNightMode_var" state_center_binding="CurrentNightMode" state_center_type="string" owning_logical_component="Audio_processor">OFF</state_variable>
@@ -52,6 +57,15 @@
     <state_variable name="Preset1Name_var" state_center_binding="Preset1Name" state_center_type="string" owning_logical_component="Audio_processor">Preset 1</state_variable>
     <state_variable name="Preset2Name_var" state_center_binding="Preset2Name" state_center_type="string" owning_logical_component="Audio_processor">Preset 2</state_variable>
     <state_variable name="Preset3Name_var" state_center_binding="Preset3Name" state_center_type="string" owning_logical_component="Audio_processor">Preset 3</state_variable>
+    <state_variable name="BootPreset_current" state_center_binding="CurrentBootPreset" state_center_type="string" owning_logical_component="Audio_processor"/>
+    <state_variable name="AutoPresetOptical_current" state_center_binding="CurrentAutoPresetOptical" state_center_type="string" owning_logical_component="Audio_processor"/>
+    <state_variable name="AutoPresetRCA1_current" state_center_binding="CurrentAutoPresetRCA1" state_center_type="string" owning_logical_component="Audio_processor"/>
+    <state_variable name="AutoPresetRCA2_current" state_center_binding="CurrentAutoPresetRCA2" state_center_type="string" owning_logical_component="Audio_processor"/>
+    <state_variable name="AutoPresetUSBC_current" state_center_binding="CurrentAutoPresetUSBC" state_center_type="string" owning_logical_component="Audio_processor"/>
+    <state_variable name="AutoPresetStreaming_current" state_center_binding="CurrentAutoPresetStreaming" state_center_type="string" owning_logical_component="Audio_processor"/>
+    <state_variable name="InputFormat_current" state_center_binding="CurrentInputFormat" state_center_type="string" owning_logical_component="Audio_processor"/>
+    <state_variable name="SpatialAlgorithm_current" state_center_binding="CurrentSpatialAlgorithm" state_center_type="string" owning_logical_component="Audio_processor"/>
+    <state_variable name="ThxAvailable_current" state_center_binding="ThxAvailable" state_center_type="string" owning_logical_component="Audio_processor">NO</state_variable>
   </state_variable_list>
   <logical_component logical_component_name="Audio_processor">
     <implementation>
@@ -117,6 +131,36 @@
               <update state="CurrentMuteStatus" type="string">OFF</update>
             </map>
           </data_map>
+        </data>
+      </status_message>
+      <status_message name="CurrentPlayback">
+        <constant type="character">playback </constant>
+        <data type="character" terminator_type="end_of_data">
+          <update state="CurrentPlayback" type="string"/>
+        </data>
+      </status_message>
+      <status_message name="CurrentMediaTitle">
+        <constant type="character">media_title </constant>
+        <data type="character" terminator_type="end_of_data">
+          <update state="CurrentMediaTitle" type="string"/>
+        </data>
+      </status_message>
+      <status_message name="CurrentMediaArtist">
+        <constant type="character">media_artist </constant>
+        <data type="character" terminator_type="end_of_data">
+          <update state="CurrentMediaArtist" type="string"/>
+        </data>
+      </status_message>
+      <status_message name="CurrentMaxVolume">
+        <constant type="character">max_volume </constant>
+        <data type="character" terminator_type="end_of_data">
+          <update state="CurrentMaxVolume" type="string"/>
+        </data>
+      </status_message>
+      <status_message name="CurrentPowerOnVolume">
+        <constant type="character">power_on_volume </constant>
+        <data type="character" terminator_type="end_of_data">
+          <update state="CurrentPowerOnVolume" type="string"/>
         </data>
       </status_message>
       <status_message name="CurrentInput">
@@ -199,6 +243,87 @@
         <constant type="character">info preset3 </constant>
         <data type="character" terminator_type="end_of_data">
           <update state="Preset3Name" type="string"/>
+        </data>
+      </status_message>
+      <status_message name="CurrentBootPreset">
+        <constant type="character">boot_preset </constant>
+        <data type="character" terminator_type="end_of_data">
+          <update state="CurrentBootPreset" type="string"/>
+        </data>
+      </status_message>
+      <status_message name="CurrentAutoPresetOptical">
+        <constant type="character">auto_preset_spdif </constant>
+        <data type="character" terminator_type="end_of_data">
+          <update state="CurrentAutoPresetOptical" type="string"/>
+        </data>
+      </status_message>
+      <status_message name="CurrentAutoPresetRCA1">
+        <constant type="character">auto_preset_aux1 </constant>
+        <data type="character" terminator_type="end_of_data">
+          <update state="CurrentAutoPresetRCA1" type="string"/>
+        </data>
+      </status_message>
+      <status_message name="CurrentAutoPresetRCA2">
+        <constant type="character">auto_preset_aux2 </constant>
+        <data type="character" terminator_type="end_of_data">
+          <update state="CurrentAutoPresetRCA2" type="string"/>
+        </data>
+      </status_message>
+      <status_message name="CurrentAutoPresetUSBC">
+        <constant type="character">auto_preset_usbc </constant>
+        <data type="character" terminator_type="end_of_data">
+          <update state="CurrentAutoPresetUSBC" type="string"/>
+        </data>
+      </status_message>
+      <status_message name="CurrentAutoPresetStreaming">
+        <constant type="character">auto_preset_stream </constant>
+        <data type="character" terminator_type="end_of_data">
+          <update state="CurrentAutoPresetStreaming" type="string"/>
+        </data>
+      </status_message>
+      <status_message name="CurrentInputFormat">
+        <constant type="character">input_format </constant>
+        <data type="character" terminator_type="end_of_data">
+          <data_map match_required="yes">
+            <map key="none">
+              <update state="CurrentInputFormat" type="string">No signal</update>
+            </map>
+            <map key="pcm">
+              <update state="CurrentInputFormat" type="string">PCM</update>
+            </map>
+            <map key="ac3">
+              <update state="CurrentInputFormat" type="string">AC-3 multichannel</update>
+            </map>
+            <map key="ac3_stereo">
+              <update state="CurrentInputFormat" type="string">AC-3 stereo</update>
+            </map>
+          </data_map>
+        </data>
+      </status_message>
+      <status_message name="CurrentSpatialAlgorithm">
+        <constant type="character">spatial_algorithm </constant>
+        <data type="character" terminator_type="end_of_data">
+          <data_map match_required="yes">
+            <map key="ircam">
+              <update state="CurrentSpatialAlgorithm" type="string">StereoToSpatial by IRCAM</update>
+            </map>
+            <map key="thx">
+              <update state="CurrentSpatialAlgorithm" type="string">THX Spatial Audio</update>
+            </map>
+          </data_map>
+        </data>
+      </status_message>
+      <status_message name="ThxAvailable">
+        <constant type="character">thx_available </constant>
+        <data type="character" terminator_type="end_of_data">
+          <data_map match_required="yes">
+            <map key="yes">
+              <update state="ThxAvailable" type="string">YES</update>
+            </map>
+            <map key="no">
+              <update state="ThxAvailable" type="string">NO</update>
+            </map>
+          </data_map>
         </data>
       </status_message>
     </status_messages>
@@ -303,6 +428,46 @@
         <command_interface interface="ip">
           <command response_required="no">
             <command_string type="character">playback previous</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="Play">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">playback play</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="Pause">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">playback pause</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SetMaxVolume">
+        <action_argument name="MaxVolume" note="0-100 (device scale)"/>
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">max_volume </command_string>
+            <parameter_list>
+              <parameter parameter_data_type="character" action_argument="MaxVolume"/>
+            </parameter_list>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SetPowerOnVolume">
+        <action_argument name="PowerOnVolume" note="0-100, or last (volume before standby)"/>
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">power_on_volume </command_string>
+            <parameter_list>
+              <parameter parameter_data_type="character" action_argument="PowerOnVolume"/>
+            </parameter_list>
             <delay ms_delay="100"/>
           </command>
         </command_interface>
@@ -482,6 +647,94 @@
         <command_interface interface="ip">
           <command response_required="no">
             <command_string type="character">room_eq toggle</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SetBootPreset">
+        <action_argument name="Preset" note="1, 2, 3 or none"/>
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">boot_preset </command_string>
+            <parameter_list>
+              <parameter parameter_data_type="character" action_argument="Preset"/>
+            </parameter_list>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SetAutoPresetOptical">
+        <action_argument name="Preset" note="1, 2, 3 or none"/>
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">auto_preset_spdif </command_string>
+            <parameter_list>
+              <parameter parameter_data_type="character" action_argument="Preset"/>
+            </parameter_list>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SetAutoPresetRCA1">
+        <action_argument name="Preset" note="1, 2, 3 or none"/>
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">auto_preset_aux1 </command_string>
+            <parameter_list>
+              <parameter parameter_data_type="character" action_argument="Preset"/>
+            </parameter_list>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SetAutoPresetRCA2">
+        <action_argument name="Preset" note="1, 2, 3 or none"/>
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">auto_preset_aux2 </command_string>
+            <parameter_list>
+              <parameter parameter_data_type="character" action_argument="Preset"/>
+            </parameter_list>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SetAutoPresetUSBC">
+        <action_argument name="Preset" note="1, 2, 3 or none"/>
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">auto_preset_usbc </command_string>
+            <parameter_list>
+              <parameter parameter_data_type="character" action_argument="Preset"/>
+            </parameter_list>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SetAutoPresetStreaming">
+        <action_argument name="Preset" note="1, 2, 3 or none"/>
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">auto_preset_stream </command_string>
+            <parameter_list>
+              <parameter parameter_data_type="character" action_argument="Preset"/>
+            </parameter_list>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SpatialAlgorithmIRCAM">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">spatial_algorithm ircam</command_string>
+            <delay ms_delay="100"/>
+          </command>
+        </command_interface>
+      </action>
+      <action name="SpatialAlgorithmTHX">
+        <command_interface interface="ip">
+          <command response_required="no">
+            <command_string type="character">spatial_algorithm thx</command_string>
             <delay ms_delay="100"/>
           </command>
         </command_interface>

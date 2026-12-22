@@ -2,7 +2,8 @@
 Test harness: loads Octavio.qplug under Lua 5.3 with a stand-in for the Q-SYS
 runtime (TcpSocket, Timer, Controls, Properties), connected to a real device.
 
-  lua5.3 test/harness.lua <device-ip>     (OCTAVIO_PASSWORD=... if a password is set)
+  lua5.3 test/harness.lua <device-ip>     (OCTAVIO_PASSWORD=... if a password is set,
+                                           OCTAVIO_PORT=... if the text port is not 23)
 ]]
 
 local socket = require("socket")
@@ -48,6 +49,7 @@ local sockets = {}
 function TcpSocket.New()
   local s = { IsConnected = false, buf = "" }
   function s:Connect(ip, port)
+    port = tonumber(os.getenv("OCTAVIO_PORT")) or port
     self.raw = assert(socket.tcp())
     self.raw:settimeout(2)
     assert(self.raw:connect(ip, port))
@@ -112,6 +114,15 @@ local function show(label)
     tostring(Controls.Mute.Boolean), Controls.Source.String, Controls.Preset.String, tostring(Controls.NightMode.Boolean)))
 end
 
+local function showSettings(label)
+  print(string.format("%-28s playing=%s title=%q roomeq=%s max=%d onvol=%d keep=%s boot=%s optical=%s rca1=%s"
+    .. " format=%s algo=%s thx=%s", label, tostring(Controls.Playing.Boolean), Controls.Title.String,
+    tostring(Controls.RoomCalibration.Boolean), math.floor(Controls.MaxVolume.Value),
+    math.floor(Controls.PowerOnVolume.Value), tostring(Controls.KeepVolume.Boolean), Controls.BootPreset.String,
+    Controls.PresetForOptical.String, Controls.PresetForRCA1.String, Controls.InputFormat.String,
+    Controls.SpatialAlgorithm.String, tostring(Controls.THXAvailable.Boolean)))
+end
+
 -- User actions: set the control as the UI would, then raise its event.
 local function user(name, field, value)
   Controls[name][field] = value
@@ -135,6 +146,25 @@ user("PresetSelect 1", "Value", 1); show("PresetSelect 1")
 user("Preset", "String", Controls.Preset.Choices[2]); show("Preset combo: " .. Controls.Preset.Choices[2])
 user("NightMode", "Boolean", true); show("Night on")
 user("NightMode", "Boolean", false); show("Night off")
+showSettings("settings")
+print("   boot preset choices: " .. table.concat(Controls.BootPreset.Choices, ", "))
+user("PlayPause", "Value", 1); showSettings("PlayPause")
+user("PlayPause", "Value", 1); showSettings("PlayPause")
+user("RoomCalibration", "Boolean", false); showSettings("Room calibration off")
+user("RoomCalibration", "Boolean", true); showSettings("Room calibration on")
+user("MaxVolume", "Value", 80); showSettings("MaxVolume 80")
+user("PowerOnVolume", "Value", 25); showSettings("PowerOnVolume 25")
+user("KeepVolume", "Boolean", true); showSettings("KeepVolume on")
+user("KeepVolume", "Boolean", false); showSettings("KeepVolume off (current volume)")
+user("KeepVolume", "Boolean", true); showSettings("KeepVolume on")
+user("MaxVolume", "Value", 100); showSettings("MaxVolume 100")
+user("BootPreset", "String", Controls.BootPreset.Choices[2]); showSettings("BootPreset " .. Controls.BootPreset.Choices[2])
+user("BootPreset", "String", "None"); showSettings("BootPreset None")
+user("PresetForRCA1", "String", Controls.Preset.Choices[2]); showSettings("PresetForRCA1 " .. Controls.Preset.Choices[2])
+user("PresetForOptical", "String", Controls.Preset.Choices[2]); showSettings("PresetForOptical (clears RCA 1)")
+user("PresetForOptical", "String", "None"); showSettings("PresetForOptical None")
+user("SpatialAlgorithm", "String", "THX Spatial Audio"); pump(4); showSettings("Algorithm THX")
+user("SpatialAlgorithm", "String", "StereoToSpatial by IRCAM"); pump(4); showSettings("Algorithm IRCAM")
 user("Source", "String", "RCA 1"); pump(1); show("Source RCA 1")
 user("Source", "String", "RCA 2"); pump(1); show("Source RCA 2")
 user("Volume", "Value", volume0); show("restore volume")

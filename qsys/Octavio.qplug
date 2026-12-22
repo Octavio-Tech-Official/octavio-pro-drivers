@@ -4,13 +4,15 @@ Octavio Bridge / StreamG2 plugin for Q-SYS.
 Two-way control over the device's line-based text protocol on TCP port 23
 (PROTOCOL.md of the device service): one "<key> <value>" line per state
 change, the full state on connect, commands in the same form.
+THX Spatial Audio works only where THX Available is lit; the product refuses
+it otherwise.
 Provided as is by Octavio. Not affiliated with or endorsed by QSC.
 ]]
 
 PluginInfo = {
   Name = "Octavio~Bridge and StreamG2",
-  Version = "1.1.0.0",
-  BuildVersion = "1.1.0.0",
+  Version = "1.2.0.0",
+  BuildVersion = "1.2.0.0",
   Id = "5b0f3c8e-6d1a-4e57-9b8f-0c3a7d2e9f41",
   Author = "Octavio",
   Description = "Two-way IP control of Octavio Bridge and StreamG2",
@@ -20,6 +22,15 @@ PluginInfo = {
 
 SOURCES = { { "spdif", "Optical" }, { "aux1", "RCA 1" }, { "aux2", "RCA 2" }, { "usbc", "USB-C" } }
 SWITCHES = { { "night", "Night Mode" }, { "loudness", "Loudness" }, { "spatial", "Spatial Mode" }, { "room_eq", "Room Calibration" } }
+-- Preset tied to each input: control "PresetFor<label without spaces>".
+AUTO_PRESETS = { { "spdif", "Optical" }, { "aux1", "RCA 1" }, { "aux2", "RCA 2" }, { "usbc", "USB-C" }, { "stream", "Streaming" } }
+FORMATS = { none = "No signal", pcm = "PCM", ac3 = "AC-3 multichannel", ac3_stereo = "AC-3 stereo" }
+ALGORITHMS = { { "ircam", "StereoToSpatial by IRCAM" }, { "thx", "THX Spatial Audio" } }
+NO_PRESET = "None"
+
+function AutoPresetControl(label)
+  return "PresetFor" .. label:gsub("[ -]", "")
+end
 
 function GetColor(props)
   return { 32, 32, 40 }
@@ -77,6 +88,10 @@ function GetControls(props)
     { Name = "Previous", ControlType = "Button", ButtonType = "Trigger", PinStyle = "Input", UserPin = true },
     { Name = "Title", ControlType = "Indicator", IndicatorType = "Text", PinStyle = "Output", UserPin = true },
     { Name = "Artist", ControlType = "Indicator", IndicatorType = "Text", PinStyle = "Output", UserPin = true },
+    { Name = "Playing", ControlType = "Indicator", IndicatorType = "Led", PinStyle = "Output", UserPin = true },
+    { Name = "MaxVolume", ControlType = "Knob", ControlUnit = "Integer", Min = 0, Max = 100, PinStyle = "Both", UserPin = true },
+    { Name = "PowerOnVolume", ControlType = "Knob", ControlUnit = "Integer", Min = 0, Max = 100, PinStyle = "Both", UserPin = true },
+    { Name = "KeepVolume", ControlType = "Button", ButtonType = "Toggle", PinStyle = "Both", UserPin = true },
   }
   if isBridge(props) then
     table.insert(c, { Name = "Source", ControlType = "Text", PinStyle = "Both", UserPin = true })
@@ -85,20 +100,27 @@ function GetControls(props)
     for _, s in ipairs(SWITCHES) do
       table.insert(c, { Name = s[2]:gsub(" ", ""), ControlType = "Button", ButtonType = "Toggle", PinStyle = "Both", UserPin = true })
     end
+    table.insert(c, { Name = "SpatialAlgorithm", ControlType = "Text", PinStyle = "Both", UserPin = true })
+    table.insert(c, { Name = "THXAvailable", ControlType = "Indicator", IndicatorType = "Led", PinStyle = "Output", UserPin = true })
+    table.insert(c, { Name = "InputFormat", ControlType = "Indicator", IndicatorType = "Text", PinStyle = "Output", UserPin = true })
+    table.insert(c, { Name = "BootPreset", ControlType = "Text", PinStyle = "Both", UserPin = true })
+    for _, a in ipairs(AUTO_PRESETS) do
+      table.insert(c, { Name = AutoPresetControl(a[2]), ControlType = "Text", PinStyle = "Both", UserPin = true })
+    end
   end
   return c
 end
 
 function GetControlLayout(props)
   local layout, graphics = {}, {}
-  local x, y, w, h = 120, 40, 140, 20
+  local x, y, w, h = 140, 40, 160, 20
   local row = 0
   local function place(name, label, style, size)
-    table.insert(graphics, { Type = "Label", Text = label, Position = { 10, y + row * 26 }, Size = { 105, h }, HTextAlign = "Right" })
+    table.insert(graphics, { Type = "Label", Text = label, Position = { 10, y + row * 26 }, Size = { 125, h }, HTextAlign = "Right" })
     layout[name] = { Style = style, Position = { x, y + row * 26 }, Size = size or { w, h } }
     row = row + 1
   end
-  table.insert(graphics, { Type = "GroupBox", Text = "Octavio " .. props["Model"].Value, Position = { 0, 0 }, Size = { 280, 0 }, CornerRadius = 8 })
+  table.insert(graphics, { Type = "GroupBox", Text = "Octavio " .. props["Model"].Value, Position = { 0, 0 }, Size = { 320, 0 }, CornerRadius = 8 })
   place("Status", "Status", "Text", { w, 34 })
   row = row + 0.5
   place("IPAddress", "IP Address", "Text")
@@ -129,6 +151,10 @@ function GetControlLayout(props)
       place(name, s[2], "Button", { 60, h })
       layout[name].ButtonStyle = "Toggle"
     end
+    place("SpatialAlgorithm", "Spatial Algorithm", "ComboBox")
+    place("THXAvailable", "THX Available", "Led", { 20, h })
+    place("InputFormat", "Input Format", "Text")
+    layout["InputFormat"].IsReadOnly = true
   end
   place("PlayPause", "Play/Pause", "Button", { 60, h })
   layout["PlayPause"].ButtonStyle = "Trigger"
@@ -140,7 +166,19 @@ function GetControlLayout(props)
   layout["Title"].IsReadOnly = true
   place("Artist", "Artist", "Text")
   layout["Artist"].IsReadOnly = true
-  graphics[1].Size = { 280, y + row * 26 + 10 }
+  place("Playing", "Playing", "Led", { 20, h })
+  row = row + 0.5
+  place("MaxVolume", "Maximum Volume", "Fader")
+  place("PowerOnVolume", "Volume on Startup", "Fader")
+  place("KeepVolume", "Keep Previous Volume", "Button", { 60, h })
+  layout["KeepVolume"].ButtonStyle = "Toggle"
+  if isBridge(props) then
+    place("BootPreset", "Preset at Startup", "ComboBox")
+    for _, a in ipairs(AUTO_PRESETS) do
+      place(AutoPresetControl(a[2]), "Preset for " .. a[2], "ComboBox")
+    end
+  end
+  graphics[1].Size = { 320, y + row * 26 + 10 }
   return layout, graphics
 end
 
@@ -193,14 +231,26 @@ if Controls then
     return id
   end
 
+  local function presetOrNone(value)
+    local n = tonumber(value)
+    if n then return PresetNames[n] end
+    return value == "none" and NO_PRESET or value
+  end
+
   local function refreshPresetChoices()
     if not Bridge then return end
     Controls.Preset.Choices = PresetNames
     for i = 1, 3 do Controls["PresetSelect " .. i].Legend = PresetNames[i] end
+    local choices = { NO_PRESET, PresetNames[1], PresetNames[2], PresetNames[3] }
+    Controls.BootPreset.Choices = choices
+    for _, a in ipairs(AUTO_PRESETS) do Controls[AutoPresetControl(a[2])].Choices = choices end
   end
 
   function Apply(key, value)
-    if value == "unknown" then return end
+    if value == "unknown" then
+      if key ~= "media_title" and key ~= "media_artist" then return end
+      value = "" -- no title from the streaming service
+    end
     if key == "power" then
       Controls.Power.Boolean = value == "on"
     elseif key == "volume" then
@@ -211,6 +261,14 @@ if Controls then
       Controls.Title.String = value
     elseif key == "media_artist" then
       Controls.Artist.String = value
+    elseif key == "playback" then
+      Controls.Playing.Boolean = value == "playing"
+    elseif key == "max_volume" then
+      Controls.MaxVolume.Value = tonumber(value) or Controls.MaxVolume.Value
+    elseif key == "power_on_volume" then
+      -- "last", or "limit" when a range was set in the Octavio app
+      Controls.KeepVolume.Boolean = value == "last"
+      if tonumber(value) then Controls.PowerOnVolume.Value = tonumber(value) end
     elseif key == "health" then
       if value == "fault" then ReportStatus("FAULT", "Internal link down") else ReportStatus("OK", "") end
     elseif Bridge and key == "source" then
@@ -218,9 +276,22 @@ if Controls then
     elseif Bridge and key == "preset" then
       local n = tonumber(value)
       Controls.Preset.String = n and PresetNames[n] or CUSTOM_PRESET_NAME
+    elseif Bridge and key == "boot_preset" then
+      Controls.BootPreset.String = presetOrNone(value)
+    elseif Bridge and key == "input_format" then
+      Controls.InputFormat.String = FORMATS[value] or value
+    elseif Bridge and key == "spatial_algorithm" then
+      for _, a in ipairs(ALGORITHMS) do
+        if a[1] == value then Controls.SpatialAlgorithm.String = a[2] end
+      end
+    elseif Bridge and key == "thx_available" then
+      Controls.THXAvailable.Boolean = value == "yes"
     elseif Bridge then
       for _, s in ipairs(SWITCHES) do
         if key == s[1] then Controls[(s[2]:gsub(" ", ""))].Boolean = value == "on" end
+      end
+      for _, a in ipairs(AUTO_PRESETS) do
+        if key == "auto_preset_" .. a[1] then Controls[AutoPresetControl(a[2])].String = presetOrNone(value) end
       end
     end
   end
@@ -231,6 +302,10 @@ if Controls then
     if not key then return end -- "pong"
     if key == "error" then
       print("Octavio: " .. line)
+      -- A refused command (standby, THX not enabled...): show the actual state again.
+      for k, v in pairs(State) do
+        if k ~= "health" then Apply(k, v) end
+      end
       if value:find("^unauthorized") then ReportStatus("FAULT", "Wrong or missing password") end
       return
     end
@@ -239,7 +314,9 @@ if Controls then
       if n and PresetNames[tonumber(n)] ~= name then
         PresetNames[tonumber(n)] = name
         refreshPresetChoices()
-        if State.preset then Apply("preset", State.preset) end
+        for k, v in pairs(State) do
+          if k == "preset" or k == "boot_preset" or k:find("^auto_preset_") then Apply(k, v) end
+        end
       end
       return
     end
@@ -289,6 +366,12 @@ if Controls then
   Controls.PlayPause.EventHandler = function() Send("playback toggle") end
   Controls.Next.EventHandler = function() Send("playback next") end
   Controls.Previous.EventHandler = function() Send("playback previous") end
+  Controls.MaxVolume.EventHandler = function(ctl) Send("max_volume " .. math.floor(ctl.Value + 0.5)) end
+  Controls.PowerOnVolume.EventHandler = function(ctl) Send("power_on_volume " .. math.floor(ctl.Value + 0.5)) end
+  -- Off: start at the current volume, as in the Octavio app.
+  Controls.KeepVolume.EventHandler = function(ctl)
+    Send("power_on_volume " .. (ctl.Boolean and "last" or math.floor(Controls.Volume.Value + 0.5)))
+  end
 
   local function rampHandler(direction)
     return function(ctl)
@@ -325,6 +408,27 @@ if Controls then
     for _, s in ipairs(SWITCHES) do
       Controls[(s[2]:gsub(" ", ""))].EventHandler = function(ctl)
         Send(s[1] .. (ctl.Boolean and " on" or " off"))
+      end
+    end
+    local function presetHandler(key)
+      return function(ctl)
+        if ctl.String == NO_PRESET then Send(key .. " none") end
+        for i, name in ipairs(PresetNames) do
+          if name == ctl.String then Send(key .. " " .. i) end
+        end
+      end
+    end
+    Controls.BootPreset.EventHandler = presetHandler("boot_preset")
+    for _, a in ipairs(AUTO_PRESETS) do
+      Controls[AutoPresetControl(a[2])].EventHandler = presetHandler("auto_preset_" .. a[1])
+    end
+    local labels = {}
+    for _, a in ipairs(ALGORITHMS) do table.insert(labels, a[2]) end
+    Controls.SpatialAlgorithm.Choices = labels
+    -- THX only where THX Available is lit; the product refuses it otherwise.
+    Controls.SpatialAlgorithm.EventHandler = function(ctl)
+      for _, a in ipairs(ALGORITHMS) do
+        if a[2] == ctl.String then Send("spatial_algorithm " .. a[1]) end
       end
     end
   end

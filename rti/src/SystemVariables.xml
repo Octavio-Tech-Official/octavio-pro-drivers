@@ -7,6 +7,11 @@
     <variable max="100" min="0" name="Volume" sysvar="Volume" type="integer" />
     <variable format="B:Off:Muted" name="Mute" sysvar="Mute" type="boolean" />
   </category>
+  <category name="Settings">
+    <variable max="100" min="0" name="Maximum Volume" sysvar="MaxVolume" type="integer" />
+    <variable name="Volume at Startup" sysvar="PowerOnVolume" type="string" />
+    <variable format="B:Fixed:Previous" name="Keep Previous Volume" sysvar="PowerOnVolumeLast" type="boolean" />
+  </category>
   <category name="Now Playing">
     <variable format="B:Stopped:Playing" name="Playing" sysvar="Playing" type="boolean" />
     <variable name="Title" sysvar="Title" type="string" />
@@ -36,5 +41,17 @@
     <variable format="B:Off:On" name="Loudness" sysvar="Loudness" type="boolean" />
     <variable format="B:Off:On" name="Spatial Mode" sysvar="Spatial" type="boolean" />
     <variable format="B:Off:On" name="Room Calibration" sysvar="RoomCalibration" type="boolean" />
+    <variable name="Optical Input Format" sysvar="InputFormat" type="string" />
+    <variable name="Spatial Algorithm" sysvar="SpatialAlgorithm" type="string" />
+    <variable format="B:Off:On" name="THX Active" sysvar="THXActive" type="boolean" />
+    <variable format="B:No:Yes" name="THX Available" sysvar="THXAvailable" type="boolean" />
+  </category>
+  <category name="Bridge: Automatic Presets">
+    <variable name="Preset at Startup" sysvar="BootPreset" type="string" />
+    <variable name="Preset for Optical" sysvar="AutoPreset_spdif" type="string" />
+    <variable name="Preset for RCA 1" sysvar="AutoPreset_aux1" type="string" />
+    <variable name="Preset for RCA 2" sysvar="AutoPreset_aux2" type="string" />
+    <variable name="Preset for USB-C" sysvar="AutoPreset_usbc" type="string" />
+    <variable name="Preset for Streaming" sysvar="AutoPreset_stream" type="string" />
   </category>
 </variables>

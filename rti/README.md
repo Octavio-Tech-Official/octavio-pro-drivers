@@ -13,13 +13,23 @@ automation).
 
 - **Functions:** Power (on, standby, toggle), Set Volume 0-100, Volume
   Up/Down (repeat while held), Mute, Playback (streaming). Bridge: Select
-  Input, Select Preset, Night Mode, Loudness, Spatial Mode, Room Calibration.
+  Input, Select Preset, Night Mode, Loudness, Spatial Mode, Room Calibration,
+  Spatial Algorithm, Preset at Startup, Preset for Input. Settings: Maximum
+  Volume, Volume at Startup (fixed level or previous volume).
 - **Variables:** Connected, Health OK, Power, Volume, Mute, Playing, Title,
   Artist, Album. Bridge: Input (text and one flag per input), Preset
   (number, name, one flag per preset, the three preset names from the
   Octavio app, read again every minute), Night Mode, Loudness, Spatial
   Mode, Room Calibration. Preset Name reads "Modified settings" when the
-  settings were changed after selecting a preset (Preset = 0).
+  settings were changed after selecting a preset (Preset = 0). Settings:
+  Maximum Volume, Volume at Startup, Keep Previous Volume. Bridge: Optical
+  Input Format (No signal, PCM, AC-3 multichannel, AC-3 stereo), Spatial
+  Algorithm, THX Active, THX Available, Preset at Startup and Preset for each
+  input (preset name or "None").
+- **Spatial algorithm:** StereoToSpatial by IRCAM or THX Spatial Audio. THX
+  works only on products where THX is enabled (THX Available = Yes); the
+  product refuses it otherwise. Switching interrupts the sound for a few
+  seconds. Products with a device service older than 1.3 ignore it.
 - **Events:** Connected, Disconnected, Preset Changed.
 
 The package is unsigned, for direct distribution to dealers; it is not on

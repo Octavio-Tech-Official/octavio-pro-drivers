@@ -18,12 +18,20 @@ var Password = Config.Get("Token") || ""; // setting labelled "Password"; variab
 
 var SOURCES = { spdif: "Optical", aux1: "RCA 1", aux2: "RCA 2", usbc: "USB-C", stream: "Streaming" };
 var SWITCHES = { night: "Night", loudness: "Loudness", spatial: "Spatial", room_eq: "RoomCalibration" };
+var MEDIA = { media_title: "Title", media_artist: "Artist", media_album: "Album" };
+var PRESET_SETTINGS = {
+  boot_preset: "BootPreset", auto_preset_spdif: "AutoPreset_spdif", auto_preset_aux1: "AutoPreset_aux1",
+  auto_preset_aux2: "AutoPreset_aux2", auto_preset_usbc: "AutoPreset_usbc", auto_preset_stream: "AutoPreset_stream"
+};
+var INPUT_FORMATS = { none: "No signal", pcm: "PCM", ac3: "AC-3 multichannel", ac3_stereo: "AC-3 stereo" };
+var ALGORITHMS = { ircam: "StereoToSpatial by IRCAM", thx: "THX Spatial Audio" };
 
 var gBuffer = "";
 var gConnected = false;
 var gLastRx = 0;
 var gPresetNames = ["Preset 1", "Preset 2", "Preset 3"];
 var gPreset = 0;
+var gPresetSettings = {}; // raw boot_preset / auto_preset_* values, shown with the preset names
 
 var gComm = new TCP(OnCommRx);
 gComm.OnConnectFunc = OnConnect;
@@ -133,10 +141,14 @@ function HandleLine(line) {
       gPresetNames[parseInt(p[1], 10) - 1] = p[2];
       SystemVars.Write("Preset" + p[1] + "Name", p[2]);
       if (gPreset == parseInt(p[1], 10)) SystemVars.Write("PresetName", p[2]);
+      for (var k in gPresetSettings) WritePresetSetting(k);
     }
     return;
   }
-  if (value == "unknown") return;
+  if (value == "unknown") {
+    if (MEDIA[key]) SystemVars.Write(MEDIA[key], ""); // no now-playing information
+    return;
+  }
   Apply(key, value);
 }
 
@@ -162,24 +174,37 @@ function Apply(key, value) {
     SystemVars.Write(SWITCHES[key], on);
   } else if (key == "playback") {
     SystemVars.Write("Playing", value == "playing");
-  } else if (key == "media_title") {
-    SystemVars.Write("Title", value);
-  } else if (key == "media_artist") {
-    SystemVars.Write("Artist", value);
-  } else if (key == "media_album") {
-    SystemVars.Write("Album", value);
+  } else if (MEDIA[key]) {
+    SystemVars.Write(MEDIA[key], value);
   } else if (key == "health") {
     SystemVars.Write("HealthOK", value == "ok");
+  } else if (key == "max_volume") {
+    SystemVars.Write("MaxVolume", parseInt(value, 10));
+  } else if (key == "power_on_volume") {
+    SystemVars.Write("PowerOnVolumeLast", value == "last");
+    SystemVars.Write("PowerOnVolume", value == "last" ? "Previous volume" : value == "limit" ? "Range set in the Octavio app" : value);
+  } else if (PRESET_SETTINGS[key]) {
+    gPresetSettings[key] = value;
+    WritePresetSetting(key);
+  } else if (key == "input_format") {
+    SystemVars.Write("InputFormat", INPUT_FORMATS[value] || value);
+  } else if (key == "spatial_algorithm") {
+    SystemVars.Write("SpatialAlgorithm", ALGORITHMS[value] || value);
+    SystemVars.Write("THXActive", value == "thx");
+  } else if (key == "thx_available") {
+    SystemVars.Write("THXAvailable", value == "yes");
   }
+}
+
+function WritePresetSetting(key) {
+  var n = parseInt(gPresetSettings[key], 10);
+  SystemVars.Write(PRESET_SETTINGS[key], isNaN(n) ? "None" : gPresetNames[n - 1]);
 }
 
 // Functions (SystemFunctions.xml). Parameters arrive as strings or numbers.
 
 function SetPower(state) { Send("power " + state); }
-function SetVolume(level) {
-  var n = Math.max(0, Math.min(100, Math.round(Number(level))));
-  if (!isNaN(n)) Send("volume " + n);
-}
+function SetVolume(level) { SendLevel("volume", level); }
 function VolumeUp() { Send("volume up"); }
 function VolumeDown() { Send("volume down"); }
 function SetMute(state) { Send("mute " + state); }
@@ -190,6 +215,18 @@ function SetLoudness(state) { Send("loudness " + state); }
 function SetSpatial(state) { Send("spatial " + state); }
 function SetRoomCalibration(state) { Send("room_eq " + state); }
 function Playback(action) { Send("playback " + action); }
+function SetMaxVolume(level) { SendLevel("max_volume", level); }
+function SetPowerOnVolume(level) { SendLevel("power_on_volume", level); }
+function PowerOnVolumePrevious() { Send("power_on_volume last"); }
+function SetBootPreset(preset) { Send("boot_preset " + preset); }
+function SetAutoPreset(source, preset) { Send("auto_preset_" + source + " " + preset); }
+// The product refuses THX where it is not enabled (variable THX Available).
+function SetSpatialAlgorithm(algorithm) { Send("spatial_algorithm " + algorithm); }
+
+function SendLevel(key, level) {
+  var n = Math.max(0, Math.min(100, Math.round(Number(level))));
+  if (!isNaN(n)) Send(key + " " + n);
+}
 
 SystemVars.Write("Connected", false);
 Connect();

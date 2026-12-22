@@ -14,7 +14,7 @@ import zipfile
 from xml.dom import minidom
 
 ROOT = pathlib.Path(__file__).parent
-VERSION = 2  # integer, bump on every release
+VERSION = 3  # integer, bump on every release
 MODIFIED = datetime.date.today().strftime("%m/%d/%Y") + " 12:00"
 
 INPUTS = [  # id, name, Control4 class
@@ -42,10 +42,12 @@ def connection(cid, name, ctype, consumer, audiosource, classes, proxy=True, por
     )
 
 
-def prop(name, ptype="STRING", default="", readonly=True, items=None):
+def prop(name, ptype="STRING", default="", readonly=True, items=None, bounds=None):
     xml = f"<property><name>{name}</name><type>{ptype}</type>"
     if items:
         xml += "<items>" + "".join(f"<item>{i}</item>" for i in items) + "</items>"
+    if bounds:
+        xml += f"<minimum>{bounds[0]}</minimum><maximum>{bounds[1]}</maximum>"
     xml += f"<readonly>{'true' if readonly else 'false'}</readonly><default>{default}</default></property>"
     return xml
 
@@ -110,15 +112,38 @@ def driver_xml(p: dict) -> str:
         prop("Password", readonly=False),
         prop("Debug Mode", "LIST", "Off", readonly=False, items=["Off", "On"]),
     ]
-    commands = []
+    # Device settings: driver.lua hides them until the device reports them.
+    properties += [
+        prop("Maximum Volume", "RANGED_INTEGER", "100", readonly=False, bounds=(0, 100)),
+        prop("Volume at Startup", "LIST", "Previous volume", readonly=False,
+             items=["Previous volume", "Fixed level", "Range set in the Octavio app"]),
+        prop("Startup Volume Level", "RANGED_INTEGER", "30", readonly=False, bounds=(0, 100)),
+    ]
+    commands = [
+        command("Playback", "Streaming on NAME: PARAM1", "Action", ["Play/Pause", "Play", "Pause", "Next", "Previous"]),
+    ]
     if p["presets"]:
         properties += [prop(f"Preset {i} Name") for i in (1, 2, 3)]
-        commands = [
+        choices = ["None", "Preset 1", "Preset 2", "Preset 3"]
+        properties += [
+            prop(name, "LIST", "None", readonly=False, items=choices)
+            for name in ("Preset at Startup", "Preset for Optical", "Preset for RCA 1", "Preset for RCA 2",
+                         "Preset for USB-C", "Preset for Streaming")
+        ]
+        properties += [
+            prop("Spatial Algorithm", "LIST", "StereoToSpatial by IRCAM", readonly=False,
+                 items=["StereoToSpatial by IRCAM", "THX Spatial Audio"]),
+            prop("THX Available"),
+            prop("Optical Input Format"),
+        ]
+        commands += [
             command("Select Preset", "Select NAME preset PARAM1", "Preset", ["1", "2", "3"]),
             *[
                 command(name, f"{name} on NAME: PARAM1", "State", ["On", "Off", "Toggle"])
                 for name in ("Set Night Mode", "Set Loudness", "Set Spatial Mode", "Set Room Calibration")
             ],
+            command("Set Spatial Algorithm", "Set NAME spatial algorithm to PARAM1",
+                    "Algorithm", ["StereoToSpatial by IRCAM", "THX Spatial Audio"]),
         ]
     events = [("Connected", "When NAME connects"), ("Disconnected", "When NAME disconnects")]
     if p["presets"]:

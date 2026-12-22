@@ -23,6 +23,15 @@
       </parameter>
     </function>
   </category>
+  <category name="Settings">
+    <function export="SetMaxVolume" name="Maximum Volume" repeatrate="0">
+      <parameter default="100" max="100" min="0" name="Volume" type="integer" />
+    </function>
+    <function export="SetPowerOnVolume" name="Volume at Startup: Fixed Level" repeatrate="0">
+      <parameter default="30" max="100" min="0" name="Volume" type="integer" />
+    </function>
+    <function export="PowerOnVolumePrevious" name="Volume at Startup: Previous Volume" repeatrate="0" />
+  </category>
   <category name="Playback (streaming)">
     <function export="Playback" name="Playback" repeatrate="0">
       <parameter default="toggle" name="Action" type="mcstring">
@@ -68,6 +77,35 @@
     <function export="SetRoomCalibration" name="Room Calibration" repeatrate="0">
       <parameter default="toggle" name="State" type="mcstring">
         <choice name="On" value="on" /><choice name="Off" value="off" /><choice name="Toggle" value="toggle" />
+      </parameter>
+    </function>
+    <function export="SetSpatialAlgorithm" name="Spatial Algorithm" repeatrate="0">
+      <parameter default="ircam" description="THX Spatial Audio only where THX is enabled (variable THX Available)" name="Algorithm" type="mcstring">
+        <choice name="StereoToSpatial by IRCAM" value="ircam" />
+        <choice name="THX Spatial Audio" value="thx" />
+      </parameter>
+    </function>
+    <function export="SetBootPreset" name="Preset at Startup" repeatrate="0">
+      <parameter default="none" name="Preset" type="mcstring">
+        <choice name="None" value="none" />
+        <choice name="Preset 1" value="1" />
+        <choice name="Preset 2" value="2" />
+        <choice name="Preset 3" value="3" />
+      </parameter>
+    </function>
+    <function export="SetAutoPreset" name="Preset for Input" repeatrate="0">
+      <parameter default="spdif" name="Input" type="mcstring">
+        <choice name="Optical" value="spdif" />
+        <choice name="RCA 1" value="aux1" />
+        <choice name="RCA 2" value="aux2" />
+        <choice name="USB-C" value="usbc" />
+        <choice name="Streaming" value="stream" />
+      </parameter>
+      <parameter default="none" description="A preset is tied to one input at most" name="Preset" type="mcstring">
+        <choice name="None" value="none" />
+        <choice name="Preset 1" value="1" />
+        <choice name="Preset 2" value="2" />
+        <choice name="Preset 3" value="3" />
       </parameter>
     </function>
   </category>
